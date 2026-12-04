@@ -218,11 +218,34 @@ input[type=text],select{width:100%;padding:13px;border:1px solid var(--line);bor
 .refc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .rh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
 .rh b{font-family:var(--ff-d);font-weight:700;font-size:17px}
+/* iPhone / iPad */
+html{-webkit-text-size-adjust:100%}
+body{overscroll-behavior-y:none;touch-action:manipulation}
+input,select,textarea{font-size:16px}
+nav{-webkit-backdrop-filter:blur(16px)}
+header,main{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+nav .in{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.sheet{max-height:92vh;max-height:92dvh;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.kr{display:flex;align-items:center;gap:10px}
+.whochip{border:1px solid var(--line);background:none;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.whochip:active{transform:scale(.96)}
+@media (min-width:700px){
+ header,main{max-width:1040px}
+ nav .in{max-width:1040px}
+ .rowgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+ .cl .garm{height:190px}.cl.shelf .garm{height:130px}
+ .piece{flex-basis:150px}
+ .gapgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+ .overlay{align-items:center}
+ .sheet{max-width:680px;border-radius:20px;border-bottom:1px solid var(--line);max-height:88vh}
+ .fab{right:max(16px,calc((100vw - 1040px)/2 + 16px))}
+ .why{max-width:80ch}
+}
 </style>
 </head>
 <body>
 <header>
-  <div class="kick"><span id="date"></span><span id="cnt"></span></div>
+  <div class="kick"><span id="date"></span><span class="kr"><button class="whochip" id="who" onclick="openWho()"></button><span id="cnt"></span></span></div>
   <h1>Armario<i>.</i></h1>
   <p class="tagline">Outfits con tu ropa, el clima de hoy y tu estilo.</p>
 </header>
@@ -261,18 +284,20 @@ const SUBS={
  playera:{n:'Playeras',s:'Playera',cat:'top',w:1,f:1},camisa:{n:'Camisas',s:'Camisa',cat:'top',w:1,f:2},polo:{n:'Polos',s:'Polo',cat:'top',w:1,f:2},
  mangalarga:{n:'Manga larga y henleys',s:'Manga larga',cat:'top',w:2,f:1},tank:{n:'Playeras sin mangas',s:'Playera sin mangas',cat:'top',w:1,f:1},
  topdep:{n:'Tops deportivos',s:'Top deportivo',cat:'top',w:1,f:0},
+ blusa:{n:'Blusas',s:'Blusa',cat:'top',w:1,f:2,g:'m'},crop:{n:'Crop tops',s:'Crop top',cat:'top',w:1,f:1,g:'m'},
  sueter:{n:'Suéteres',s:'Suéter',cat:'top',w:3,f:2},cardigan:{n:'Cárdigans',s:'Cárdigan',cat:'top',w:2,f:2},chaleco:{n:'Chalecos',s:'Chaleco',cat:'top',w:2,f:2},
  hoodie:{n:'Sudaderas y hoodies',s:'Sudadera',cat:'top',w:2,f:1},
  jeans:{n:'Jeans',s:'Jeans',cat:'bottom',w:2,f:1},pantalon:{n:'Pantalones',s:'Pantalón',cat:'bottom',w:2,f:2},cargo:{n:'Pantalones cargo',s:'Cargo',cat:'bottom',w:2,f:1},
  jogger:{n:'Joggers y deportivos',s:'Jogger',cat:'bottom',w:2,f:0},short:{n:'Shorts y bermudas',s:'Short',cat:'bottom',w:1,f:1},
- falda:{n:'Faldas',s:'Falda',cat:'bottom',w:1,f:2},leggings:{n:'Leggings',s:'Leggings',cat:'bottom',w:2,f:0},
- vestido:{n:'Vestidos y monos',s:'Vestido',cat:'vestido',w:1,f:2},
+ falda:{n:'Faldas',s:'Falda',cat:'bottom',w:1,f:2,g:'m'},leggings:{n:'Leggings',s:'Leggings',cat:'bottom',w:2,f:0},
+ vestido:{n:'Vestidos y monos',s:'Vestido',cat:'vestido',w:1,f:2,g:'m'},
  chamarra:{n:'Chamarras',s:'Chamarra',cat:'capa',w:2,f:1},overshirt:{n:'Overshirts',s:'Overshirt',cat:'capa',w:1,f:1},bomber:{n:'Bombers',s:'Bomber',cat:'capa',w:2,f:1},
  rompevientos:{n:'Rompevientos',s:'Rompevientos',cat:'capa',w:1,f:0},
  blazer:{n:'Blazers y sacos',s:'Blazer',cat:'capa',w:2,f:3},abrigo:{n:'Abrigos',s:'Abrigo',cat:'capa',w:3,f:2},trench:{n:'Gabardinas y trench',s:'Trench',cat:'capa',w:2,f:2},
  tenis:{n:'Tenis',s:'Tenis',cat:'calzado',w:2,f:1},running:{n:'Tenis de entrenamiento',s:'Tenis de entrenamiento',cat:'calzado',w:2,f:0},
  botas:{n:'Botas y botines',s:'Botas',cat:'calzado',w:3,f:2},mocasin:{n:'Mocasines',s:'Mocasines',cat:'calzado',w:2,f:2},
  zapato:{n:'Zapatos de vestir',s:'Zapatos',cat:'calzado',w:2,f:3},sandalia:{n:'Sandalias',s:'Sandalias',cat:'calzado',w:1,f:1},chanclas:{n:'Chanclas',s:'Chanclas',cat:'calzado',w:1,f:0},
+ tacones:{n:'Tacones',s:'Tacones',cat:'calzado',w:2,f:2,g:'m'},bailarinas:{n:'Flats y bailarinas',s:'Bailarinas',cat:'calzado',w:1,f:1,g:'m'},
  reloj:{n:'Relojes',s:'Reloj',cat:'accesorio',w:2,f:2},lentes:{n:'Lentes',s:'Lentes',cat:'accesorio',w:1,f:1},gorra:{n:'Gorras y gorros',s:'Gorra',cat:'accesorio',w:1,f:1},
  sombrero:{n:'Sombreros',s:'Sombrero',cat:'accesorio',w:1,f:1},cinturon:{n:'Cinturones',s:'Cinturón',cat:'accesorio',w:2,f:2},bolsa:{n:'Bolsas y mochilas',s:'Bolsa',cat:'accesorio',w:2,f:1},
  bufanda:{n:'Bufandas',s:'Bufanda',cat:'accesorio',w:3,f:1},guantes:{n:'Guantes',s:'Guantes',cat:'accesorio',w:3,f:1},
@@ -281,7 +306,7 @@ const SUBS={
 const GROUPS=[{cat:'top',n:'Arriba'},{cat:'bottom',n:'Abajo'},{cat:'vestido',n:'Vestidos'},{cat:'capa',n:'Capas'},{cat:'calzado',n:'Calzado'},{cat:'accesorio',n:'Accesorios'}];
 function inferSub(i){
   const n=(i.name||'').toLowerCase();
-  const rules=[['hoodie|sudadera','hoodie'],['cardigan|cárdigan','cardigan'],['chaleco','chaleco'],['suéter|sueter|sweater','sueter'],['polo','polo'],['sin mangas|tirantes|tank','tank'],['manga larga|henley','mangalarga'],['top deportivo|dry fit','topdep'],['playera|camiseta','playera'],['camisa','camisa'],
+  const rules=[['crop','crop'],['blusa','blusa'],['tacón|tacon|stiletto','tacones'],['bailarina|flat','bailarinas'],['hoodie|sudadera','hoodie'],['cardigan|cárdigan','cardigan'],['chaleco','chaleco'],['suéter|sueter|sweater','sueter'],['polo','polo'],['sin mangas|tirantes|tank','tank'],['manga larga|henley','mangalarga'],['top deportivo|dry fit','topdep'],['playera|camiseta','playera'],['camisa','camisa'],
    ['cargo','cargo'],['jeans','jeans'],['jogger|deportivo|pants','jogger'],['short|bermuda','short'],['falda','falda'],['legging','leggings'],['pantal|chino','pantalon'],
    ['bomber','bomber'],['rompevientos|cortaviento','rompevientos'],['trench|gabardina','trench'],['blazer|saco','blazer'],['abrigo|parka','abrigo'],['overshirt','overshirt'],['chamarra|chaqueta','chamarra'],
    ['running|entrenamiento','running'],['tenis|sneaker','tenis'],['mocas','mocasin'],['bota|botín|botin','botas'],['zapato|oxford|derby','zapato'],['chancla|flip','chanclas'],['sandalia|huarache','sandalia'],
@@ -331,8 +356,18 @@ Object.assign(ACC_GEN,{
  oficina:['reloj','cinturón de piel','portafolio o mochila limpia','lentes'],cita:['reloj','pulsera discreta','lentes','cinturón'],
  viaje:['mochila','gorra','lentes','bufanda ligera'],playa:['lentes de sol','gorra o sombrero','reloj resistente al agua','pulsera']});
 /* ---------- estado y almacenamiento ---------- */
-const KEY='armario_outfits_v1';
-let S={me:{brands:['Zara','Bershka','Abercrombie','Hollister'],body:'atletico',leg:'ancho',likes:['basicos','zapatos','chamarras']},items:[],favs:[],ctl:{weather:'templado',occ:'casual',anchor:null,rain:false},vibe:{styles:[],tone:'',bold:1},neg:{},hideGap:[],plan:{},pack:null,wx:null,refs:[{id:'emiliano',n:'Emiliano Medina',traits:['totalook','denim','basico','mocasin','plomo','sastre','statement']}],results:[],seen:[],tab:'gen',msg:''};
+const PROF={sebas:{n:'Sebas',k:'armario_outfits_v1',g:'h'},lia:{n:'Lía',k:'armario_outfits_v1_lia',g:'m'}};
+let WHO=null,NEWDEV=false;
+try{const u=new URLSearchParams(location.search).get('u');if(u&&PROF[u])localStorage.setItem('armario_who',u);WHO=localStorage.getItem('armario_who');
+ if(!PROF[WHO]){WHO=null;if(localStorage.getItem('armario_outfits_v1'))WHO='sebas'}}catch(e){}
+if(!WHO){NEWDEV=true;WHO='sebas'}
+const KEY=PROF[WHO].k,GEN=PROF[WHO].g;
+const MEDEF=GEN==='m'?{brands:[],body:'',leg:'',likes:[]}:{brands:['Zara','Bershka','Abercrombie','Hollister'],body:'atletico',leg:'ancho',likes:['basicos','zapatos','chamarras']};
+const subOK=(k,v)=>!v.g||v.g===GEN||S.items.some(i=>i.sub===k);
+const vGroups=()=>GROUPS.filter(g=>Object.entries(SUBS).some(([k,v])=>v.cat===g.cat&&subOK(k,v)));
+function openWho(){openSheet(`<h2>¿Quién eres?</h2><p style="color:var(--mute);margin:6px 0 0">Cada quien tiene su clóset y su estilo aparte en este dispositivo.</p>${Object.entries(PROF).map(([k,p])=>`<button class="btn ${k===WHO&&!NEWDEV?'':'ghost'}" style="margin-top:12px" onclick="setWho('${k}')">${p.n}${k===WHO&&!NEWDEV?' (actual)':''}</button>`).join('')}${NEWDEV?'':'<div style="height:10px"></div><button class="btn ghost" onclick="closeSheet()">Cerrar</button>'}`)}
+function setWho(k){try{localStorage.setItem('armario_who',k)}catch(e){}location.href=location.pathname}
+let S={me:MEDEF,items:[],favs:[],ctl:{weather:'templado',occ:'casual',anchor:null,rain:false},vibe:{styles:[],tone:'',bold:1},neg:{},hideGap:[],plan:{},pack:null,wx:null,refs:GEN==='m'?[]:[{id:'emiliano',n:'Emiliano Medina',traits:['totalook','denim','basico','mocasin','plomo','sastre','statement']}],results:[],seen:[],tab:'gen',msg:''};
 try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r){S.items=r.items||[];S.favs=r.favs||[];Object.assign(S.ctl,r.ctl||{});if(r.vibe)S.vibe=Object.assign(S.vibe,r.vibe);S.neg=r.neg||{};S.hideGap=r.hideGap||[];S.plan=r.plan||{};S.pack=r.pack||null;S.wx=r.wx||null;if(r.refs)S.refs=r.refs;if(r.me)S.me=Object.assign(S.me,r.me)}}catch(e){}
 S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)});
 function save(){try{localStorage.setItem(KEY,JSON.stringify({items:S.items,favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,wx:S.wx,refs:S.refs,me:S.me}))}catch(e){toast('Sin espacio guardando. Elimina alguna foto')}}
@@ -472,7 +507,8 @@ function score(o,ctl,jit){
    if(o.bottom){const bf=o.bottom.fit;if(me.leg==='ancho')s+=bf===2?1.6:bf===0?-1.8:0;else if(me.leg==='recto')s+=bf===1?.8:0;else if(me.leg==='ajustado')s+=bf===0?1:0;
      if(me.body==='atletico'&&o.top&&o.top.fit===1&&bf===2)s+=.5}
    if(me.likes.includes('basicos')&&acc.length===0)s+=.8;
-   if(me.likes.includes('zapatos')&&o.shoe&&['zapato','mocasin','botas'].includes(o.shoe.sub)&&occ!=='deportivo'&&occ!=='playa')s+=.9;
+   if(me.likes.includes('zapatos')&&o.shoe&&['zapato','mocasin','botas','tacones','bailarinas'].includes(o.shoe.sub)&&occ!=='deportivo'&&occ!=='playa')s+=.9;
+   if(me.likes.includes('vestidos')&&(o.vest||(o.bottom&&o.bottom.sub==='falda')))s+=.9;
    if(me.likes.includes('chamarras')&&o.outer&&weather!=='calor'&&['chamarra','bomber','overshirt','rompevientos'].includes(o.outer.sub))s+=.7}
   main.forEach(p=>{s-=(S.neg[p.id]||0)*1.5});
   main.forEach(p=>{const w=p.wears;if(!w||!w.length)s+=.3;else{const d=(Date.now()-new Date(w[w.length-1]+'T12:00:00').getTime())/864e5;if(d<3)s-=1.2;else if(d>14)s+=.3}});
@@ -554,7 +590,7 @@ function alts(c,ctl,items){
 }
 
 /* ---------- fórmulas de outfit ---------- */
-const FORMULAS=[
+const FORMULAS_ALL=[
  {n:'Total look tierra',d:'Marrón, camel y crema de pies a cabeza. La apuesta de la temporada.',occ:['casual','cita','oficina'],wx:['frio','templado'],slots:[{s:['sueter','hoodie','camisa','polo','mangalarga'],c:'tierra',l:'Suéter o camisa en tono tierra'},{s:['pantalon','jeans','cargo'],c:'tierra',l:'Pantalón en tono tierra'},{s:['botas','tenis','mocasin'],l:'Botines o tenis'},{s:['overshirt','chamarra','abrigo'],c:'tierra',l:'Capa tierra o crema',opt:1}]},
  {n:'Sastrería suave + sport',d:'Blazer relajado sobre playera, pantalón ancho y tenis limpios.',occ:['casual','cita','oficina','semi'],wx:['templado','frio'],slots:[{s:['blazer'],l:'Blazer'},{s:['playera','hoodie','polo','mangalarga'],l:'Playera lisa o hoodie'},{s:['pantalon','jogger','jeans'],l:'Pantalón ancho'},{s:['tenis'],l:'Tenis blancos'}]},
  {n:'Street oversize',d:'Volumen arriba, pantalón recto y tenis. Una gorra lo cierra.',occ:['casual','viaje'],wx:['templado','frio'],slots:[{s:['hoodie','playera','mangalarga'],l:'Hoodie o playera oversize'},{s:['jeans','cargo','jogger'],l:'Jeans, cargo o jogger'},{s:['tenis'],l:'Tenis'},{s:['gorra'],l:'Gorra',opt:1}]},
@@ -576,7 +612,15 @@ const FORMULAS=[
  {n:'Total denim',d:'Dos tonos de mezclilla, de pies a cabeza, con una base clara.',occ:['casual','cita'],wx:['templado','frio'],ref:'denim',slots:[{s:['chamarra'],l:'Chamarra de mezclilla'},{s:['jeans','pantalon'],l:'Pantalón de mezclilla'},{s:['playera','camisa'],l:'Playera o camisa clara'},{s:['tenis','botas'],l:'Tenis o botas'}]},
  {n:'Mocasín statement',d:'Pantalón plomo, camisa lisa y mocasines de color como protagonista.',occ:['oficina','cita','semi','casual'],wx:['templado','calor'],ref:'mocasin',slots:[{s:['camisa','polo'],l:'Camisa o polo liso'},{s:['pantalon'],c:'neutros',l:'Pantalón gris plomo'},{s:['mocasin'],l:'Mocasines de color'},{s:['cinturon','reloj'],l:'Cinturón o reloj',opt:1}]},
  {n:'Sastrería de día',d:'Saco y pantalón de sastre con camisa abierta y tenis o mocasín.',occ:['oficina','semi','cita'],wx:['templado','frio','calor'],ref:'sastre',slots:[{s:['blazer'],l:'Saco'},{s:['pantalon'],l:'Pantalón de sastre'},{s:['camisa','polo','playera'],l:'Camisa o playera lisa'},{s:['mocasin','tenis','zapato'],l:'Mocasín, tenis o zapato'}]}
+,
+ {g:'m',n:'Vestido casual con tenis',d:'Vestido ligero, tenis blancos y una capa fina si refresca.',occ:['casual','viaje','cita'],wx:['templado','calor'],slots:[{s:['vestido'],l:'Vestido'},{s:['tenis'],l:'Tenis blancos'},{s:['chamarra','overshirt','cardigan'],l:'Chamarra de mezclilla o cárdigan',opt:1},{s:['bolsa','lentes'],l:'Bolsa o lentes',opt:1}]},
+ {g:'m',n:'Vestido de noche',d:'Vestido oscuro con tacones o botas y un accesorio que se note.',occ:['noche','cita','etiqueta'],wx:['frio','templado','calor'],slots:[{s:['vestido'],l:'Vestido'},{s:['tacones','botas','zapato'],l:'Tacones o botas'},{s:['bolsa'],l:'Bolsa pequeña',opt:1},{s:['joyeria'],l:'Aretes o collar',opt:1}]},
+ {g:'m',n:'Falda y botas',d:'Falda midi, top ajustado y botas. Una capa encima cuando baja la temperatura.',occ:['casual','cita','oficina'],wx:['frio','templado'],slots:[{s:['falda'],l:'Falda'},{s:['blusa','sueter','mangalarga','playera','crop'],l:'Blusa o suéter ajustado'},{s:['botas'],l:'Botas o botines'},{s:['chamarra','blazer','abrigo','trench'],l:'Chamarra o blazer',opt:1}]},
+ {g:'m',n:'Blusa y sastre',d:'Blusa, pantalón de sastre y zapato limpio. Elegante sin esfuerzo.',occ:['oficina','semi','cita'],wx:['templado','frio','calor'],slots:[{s:['blusa','camisa'],l:'Blusa o camisa'},{s:['pantalon'],l:'Pantalón de sastre'},{s:['tacones','bailarinas','mocasin','zapato'],l:'Tacones, flats o mocasín'},{s:['blazer'],l:'Blazer',opt:1}]},
+ {g:'m',n:'Crop y pantalón ancho',d:'Top corto con pantalón de pierna ancha: equilibrio de volumen y cintura marcada.',occ:['casual','noche','viaje'],wx:['templado','calor'],slots:[{s:['crop','playera','tank'],l:'Crop o playera corta'},{s:['jeans','pantalon','cargo'],l:'Pantalón ancho'},{s:['tenis','botas'],l:'Tenis o botas'},{s:['chamarra','bomber','overshirt'],l:'Chamarra',opt:1}]},
+ {g:'m',n:'Jeans y blusa',d:'Jeans, blusa y tacones o flats. El clásico que siempre funciona.',occ:['cita','casual','noche'],wx:['templado','calor','frio'],slots:[{s:['blusa','crop','camisa'],l:'Blusa'},{s:['jeans'],l:'Jeans'},{s:['tacones','botas','bailarinas'],l:'Tacones, botas o flats'},{s:['chamarra','blazer'],l:'Chamarra o blazer',opt:1}]}
 ];
+const FORMULAS=FORMULAS_ALL.filter(f=>!f.g||f.g===GEN);
 function matchSlot(sl){
   const l=avail().filter(i=>sl.s.includes(i.sub));
   if(!l.length)return null;
@@ -626,6 +670,7 @@ function holes(){
   if(!has(i=>i.cat==='capa'&&i.warm>=2))add('Una capa para el frío','No tienes chamarra ni abrigo que abrigue de verdad. Sin eso, los looks de frío se quedan incompletos.','abrigo',{color:'camel'});
   if(!has(i=>i.cat==='capa'&&i.warm===1))add('Una capa fina','Falta una overshirt o chamarra ligera para clima templado y para hacer capas, que es lo que se usa ahora.','overshirt',{color:'oliva'});
   if(!has(i=>i.cat==='calzado'&&i.form>=3))add('Zapatos de vestir','Para oficina, bodas o salidas elegantes no tienes calzado formal.','zapato',{color:'negro'});
+  if(GEN==='m'&&!has(i=>i.cat==='vestido'))add('Un vestido versátil','Todavía no tienes vestidos. Uno negro o neutro sirve para el día y la noche con solo cambiar zapatos.','vestido',{color:'negro'});
   if(!has(i=>i.sub==='tenis'))add('Tenis limpios','No tienes tenis. Son la base de casi todos los looks casuales.','tenis',{color:'blanco'});
   if(!has(i=>i.sub==='blazer'))add('Un blazer','Sin blazer no puedes hacer la sastrería suave mezclada con sport, que es la tendencia de la temporada.','blazer',{color:'marino'});
   if(!has(i=>i.sub==='short'))add('Algo para el calor','No tienes shorts. Para los días de más de 25° te quedas sin opciones frescas.','short',{color:'beige'});
@@ -683,7 +728,15 @@ const GAPS=[
  {sub:'chamarra',color:'denim',fit:1,style:'street',name:'Chamarra de mezclilla',why:'Clásica y versátil, sobre playera blanca o gris.',t:2},
  {sub:'playera',color:'negro',fit:1,style:'minimal',bas:1,name:'Playera básica negra, corte regular',why:'Ajusta al hombro sin apretar: marca tu cuerpo atlético y combina con pantalón ancho.',t:2},
  {sub:'playera',color:'gris',fit:1,style:'minimal',bas:1,name:'Playera básica gris',why:'Básico neutro que alterna con blanco y negro.',t:1},
- {sub:'pantalon',color:'denim',fit:2,style:'street',name:'Pantalón de mezclilla a juego',why:'Para armar mezclilla total con tu chamarra, en un tono distinto.',t:2,ref:'denim'}];
+ {sub:'pantalon',color:'denim',fit:2,style:'street',name:'Pantalón de mezclilla a juego',why:'Para armar mezclilla total con tu chamarra, en un tono distinto.',t:2,ref:'denim'},
+ {g:'m',sub:'vestido',color:'negro',fit:1,style:'elegante',name:'Vestido negro midi',why:'La base de los looks de noche, cita y evento: cambia con zapatos y accesorios.',t:3},
+ {g:'m',sub:'falda',color:'camel',fit:1,style:'minimal',name:'Falda midi',why:'Con botas y suéter en invierno, con tenis y playera en calor.',t:3},
+ {g:'m',sub:'tacones',color:'negro',fit:1,style:'elegante',name:'Tacones o sandalias de tacón negros',why:'Suben cualquier vestido o pantalón de sastre.',t:2},
+ {g:'m',sub:'bailarinas',color:'beige',fit:1,style:'clasico',name:'Bailarinas o flats',why:'Elegantes y cómodas: el zapato que no cansa.',t:2},
+ {g:'m',sub:'blusa',color:'blanco',fit:1,style:'clasico',name:'Blusa blanca de popelina',why:'Con jeans o con pantalón de sastre: un básico que no falla.',t:3},
+ {g:'m',sub:'crop',color:'blanco',fit:1,style:'street',name:'Crop top básico',why:'Con pantalón ancho o falda de tiro alto marca la cintura.',t:2},
+ {g:'m',sub:'bolsa',color:'café',fit:1,style:'clasico',name:'Bolsa estructurada',why:'Una bolsa buena termina el look y sirve con todo.',t:2},
+ {g:'m',sub:'joyeria',color:'camel',fit:1,style:'minimal',name:'Aretes dorados',why:'Un detalle dorado sube hasta el look más simple.',t:1}];
 const gk=g=>g.sub+'|'+g.color;
 function colorOK(a,b){
   if(a===b)return true;
@@ -698,7 +751,7 @@ function compat(g){
 }
 function gaps(){
   const P=profile();
-  return GAPS.filter(g=>!S.hideGap.includes(gk(g))&&!S.items.some(i=>i.sub===g.sub&&i.color===g.color)).map(g=>{
+  return GAPS.filter(g=>(!g.g||g.g===GEN)&&(!g.ref||GEN==='h'||activeTraits().includes(g.ref))&&!S.hideGap.includes(gk(g))&&!S.items.some(i=>i.sub===g.sub&&i.color===g.color)).map(g=>{
     const n=S.items.filter(i=>i.sub===g.sub).length;
     const cp=compat(g);
     let s=g.t*1.2+(n===0?3:n===1?1.2:0);
@@ -706,7 +759,7 @@ function gaps(){
     if(P.toneSet.includes(g.color))s+=1.5;
     if(g.ref&&activeTraits().includes(g.ref))s+=2.5;
     s+=Math.min(cp.length,12)*.2;
-    const me=S.me;if(me.leg==='ancho'&&g.fit===2&&SUBS[g.sub].cat==='bottom')s+=1.5;if(me.likes.includes('zapatos')&&['botas','zapato','mocasin'].includes(g.sub))s+=1.2;if(me.likes.includes('chamarras')&&SUBS[g.sub].cat==='capa')s+=1;if(me.likes.includes('basicos')&&g.bas)s+=1;
+    const me=S.me;if(g.g===GEN)s+=2.2;if(me.leg==='ancho'&&g.fit===2&&SUBS[g.sub].cat==='bottom')s+=1.5;if(me.likes.includes('zapatos')&&['botas','zapato','mocasin','tacones','bailarinas'].includes(g.sub))s+=1.2;if(me.likes.includes('chamarras')&&SUBS[g.sub].cat==='capa')s+=1;if(me.likes.includes('basicos')&&g.bas)s+=1;
     return {g,s,cp,n};
   }).sort((a,b)=>b.s-a.s).slice(0,6);
 }
@@ -950,9 +1003,9 @@ function jump(id){const e=document.getElementById(id);e&&e.scrollIntoView({behav
 function closetView(){
   let h=statsHtml();
   if(!S.items.length)h+=`<div class="empty" style="padding-bottom:8px"><h2>Clóset vacío</h2>Cada tipo de prenda tiene su sección. Agrega la primera con el botón naranja: toma la foto y la cuelgo recortada en su percha. O carga básicos de ejemplo para probar.<br><button class="btn ghost sm" onclick="starter()">Cargar básicos de ejemplo</button></div>`;
-  h+=`<div class="filters">${GROUPS.map(g=>`<button class="chip" onclick="jump('grp-${g.cat}')">${g.n} · ${S.items.filter(i=>i.cat===g.cat).length}</button>`).join('')}</div>`;
-  GROUPS.forEach(g=>{
-    const subs=Object.entries(SUBS).filter(([k,v])=>v.cat===g.cat);
+  h+=`<div class="filters">${vGroups().map(g=>`<button class="chip" onclick="jump('grp-${g.cat}')">${g.n} · ${S.items.filter(i=>i.cat===g.cat).length}</button>`).join('')}</div>`;
+  vGroups().forEach(g=>{
+    const subs=Object.entries(SUBS).filter(([k,v])=>v.cat===g.cat&&subOK(k,v));
     h+=`<section class="grp" id="grp-${g.cat}"><h2 class="gh">${g.n}<span>${S.items.filter(i=>i.cat===g.cat).length}</span></h2>`;
     subs.forEach(([k,v])=>{
       const l=S.items.filter(i=>i.sub===k);
@@ -1009,11 +1062,11 @@ function drawVibe(){
   <label class="f">Qué tan llamativo</label>
   <div class="seg">${BOLDN.map((l,n)=>`<button class="${V.bold===n?'on':''}" onclick="vBold(${n})"><b>${l}</b></button>`).join('')}</div>
   <label class="f">Tu cuerpo y cómo te gusta el corte</label>
-  <div class="chips">${[['atletico','Atlético'],['delgado','Delgado'],['robusto','Robusto']].map(([k,l])=>`<button class="chip ${V.me.body===k?'on':''}" onclick="mBody('${k}')">${l}</button>`).join('')}</div>
+  <div class="chips">${(GEN==='m'?[['atletico','Atlética'],['delgado','Delgada'],['curvy','Curvy'],['pequena','Pequeña']]:[['atletico','Atlético'],['delgado','Delgado'],['robusto','Robusto']]).map(([k,l])=>`<button class="chip ${V.me.body===k?'on':''}" onclick="mBody('${k}')">${l}</button>`).join('')}</div>
   <div class="hint" style="margin:10px 0 6px">Pantalón</div>
   <div class="chips">${[['ancho','Ancho'],['recto','Recto'],['ajustado','Ajustado']].map(([k,l])=>`<button class="chip ${V.me.leg===k?'on':''}" onclick="mLeg('${k}')">${l}</button>`).join('')}</div>
   <div class="hint" style="margin:10px 0 6px">Lo que más te late</div>
-  <div class="chips">${[['basicos','Básicos'],['zapatos','Zapatos y botas'],['chamarras','Chamarras cool']].map(([k,l])=>`<button class="chip ${V.me.likes.includes(k)?'on':''}" onclick="mLike('${k}')">${l}</button>`).join('')}</div>
+  <div class="chips">${[['basicos','Básicos'],['zapatos',GEN==='m'?'Tacones y botas':'Zapatos y botas'],['chamarras','Chamarras cool'],...(GEN==='m'?[['vestidos','Vestidos y faldas']]:[])].map(([k,l])=>`<button class="chip ${V.me.likes.includes(k)?'on':''}" onclick="mLike('${k}')">${l}</button>`).join('')}</div>
   <label class="f">Tus tiendas</label>
   <div class="chips">${[...new Set([...BRANDS,...V.me.brands])].map(b=>`<button class="chip ${V.me.brands.includes(b)?'on':''}" onclick="mBrand(this.dataset.b)" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>
   <div class="row2" style="margin-top:10px"><input type="text" id="bn" placeholder="Agregar otra tienda"><button class="btn ghost sm" style="flex:0 0 auto" onclick="mAddBrand()">Agregar</button></div>
@@ -1046,7 +1099,7 @@ function drawEdit(){
   <input type="file" accept="image/*" capture="environment" id="cam" hidden><input type="file" accept="image/*" id="gal" hidden>
   ${E._src?`<label class="f">Fondo</label><div class="chips"><button class="chip ${E.mode!=='orig'?'on':''}" onclick="setMode('cut')">Quitar fondo</button><button class="chip ${E.mode==='orig'?'on':''}" onclick="setMode('orig')">Foto original</button></div>
   ${E.mode!=='orig'?`<div class="chips" style="margin-top:8px">${['Menos','Normal','Más'].map((l,n)=>`<button class="chip ${E.tol===n+1?'on':''}" onclick="setTol(${n+1})">${l} recorte</button>`).join('')}</div><div class="hint">Funciona mejor con la prenda sobre un fondo liso, como una cama o una pared, de color distinto a la prenda.</div>`:''}`:''}
-  <label class="f">Tipo de prenda</label><select id="cat">${GROUPS.map(g=>`<optgroup label="${g.n}">${Object.entries(SUBS).filter(([k,v])=>v.cat===g.cat).map(([k,v])=>`<option value="${k}" ${E.sub===k?'selected':''}>${v.n}</option>`).join('')}</optgroup>`).join('')}</select>
+  <label class="f">Tipo de prenda</label><select id="cat">${vGroups().map(g=>`<optgroup label="${g.n}">${Object.entries(SUBS).filter(([k,v])=>v.cat===g.cat&&(subOK(k,v)||k===E.sub)).map(([k,v])=>`<option value="${k}" ${E.sub===k?'selected':''}>${v.n}</option>`).join('')}</optgroup>`).join('')}</select>
   <label class="f">Nombre</label><input type="text" id="nm" value="${esc(E.name)}" placeholder="Ej. Camisa de lino, jeans rectos">
   <label class="f">Color · ${esc(E.color)}</label><div class="colors">${Object.entries(COL).map(([k,v])=>`<button class="dot ${E.color===k?'on':''}" title="${k}" aria-label="${k}" style="background:${v[0]}" onclick="cap();E.color='${k}';drawEdit()"></button>`).join('')}</div>
   <label class="f">${acc?'Clima':'Qué tan abrigadora es'}</label>${seg([1,2,3].map(n=>[n,(acc?WARM_ACC:WARM)[n]]),E.warm,'warm')}
@@ -1144,19 +1197,27 @@ function saveItem(){
 function delItem(){delete IMG[E.id];idbDel(E.id);S.items=S.items.filter(i=>i.id!==E.id);if(S.ctl.anchor===E.id)S.ctl.anchor=null;save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda eliminada')}
 function useItem(){S.ctl.anchor=E.id;save();closeSheet();S.results=[];S.tab='gen';doGen(false)}
 function starter(){
-  const P=[['Playera blanca','playera','blanco',1,1],['Playera negra','playera','negro',1,1],['Camisa de lino','camisa','beige',1,2],['Camisa blanca','camisa','blanco',1,3],['Camisa azul marino','camisa','marino',2,2],['Polo','polo','azul',1,2],['Suéter gris','sueter','gris',3,2],['Suéter vino','sueter','vino',3,2],['Sudadera gris','hoodie','gris',2,1],
+  const PM=[['Playera blanca','playera','blanco',1,1],['Playera negra','playera','negro',1,1],['Camisa de lino','camisa','beige',1,2],['Camisa blanca','camisa','blanco',1,3],['Camisa azul marino','camisa','marino',2,2],['Polo','polo','azul',1,2],['Suéter gris','sueter','gris',3,2],['Suéter vino','sueter','vino',3,2],['Sudadera gris','hoodie','gris',2,1],
   ['Jeans oscuros','jeans','denim',2,1],['Jeans negros','jeans','negro',2,1],['Chinos beige','pantalon','beige',2,2],['Pantalón de vestir gris','pantalon','gris',2,3],['Shorts','short','beige',1,0],['Joggers','jogger','gris',2,0],
   ['Chamarra de mezclilla','chamarra','denim',2,1],['Overshirt oliva','overshirt','oliva',1,1],['Blazer marino','blazer','marino',2,3],['Abrigo largo','abrigo','negro',3,3],
   ['Tenis blancos','tenis','blanco',2,1],['Botines café','botas','café',3,2],['Zapatos de vestir','zapato','negro',2,3],['Sandalias','sandalia','café',1,1],
   ['Reloj clásico','reloj','negro',2,3],['Lentes de sol','lentes','negro',1,1],['Bufanda','bufanda','gris',3,1],['Gorra','gorra','marino',1,1],['Cinturón de piel','cinturon','café',2,2]];
-  P.forEach(([name,sub,color,warm,form])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:1,img:'',cut:false}));
+  const PW=[['Blusa blanca','blusa','blanco',1,2],['Crop top negro','crop','negro',1,1],['Playera básica blanca','playera','blanco',1,1],['Top de tirantes','tank','beige',1,1],['Blusa satinada','blusa','crema',1,3],['Camisa oversize azul','camisa','azul',1,2,2],['Suéter crema','sueter','crema',3,2,2],['Cárdigan beige','cardigan','beige',2,2],['Hoodie gris','hoodie','gris',2,1,2],
+  ['Jeans mom','jeans','denim',2,1,2],['Jeans negros','jeans','negro',2,1],['Pantalón de sastre negro','pantalon','negro',2,3,2],['Falda midi','falda','café',1,2],['Short de mezclilla','short','denim',1,1],['Leggings','leggings','negro',2,0],
+  ['Vestido negro midi','vestido','negro',1,3],['Vestido de lino','vestido','beige',1,2],
+  ['Chamarra de mezclilla','chamarra','denim',2,1],['Blazer camel','blazer','camel',2,3,2],['Trench','trench','camel',2,2],['Chamarra de piel','chamarra','negro',2,1],
+  ['Tenis blancos','tenis','blanco',2,1],['Botines negros','botas','negro',3,2],['Tacones negros','tacones','negro',2,2],['Bailarinas','bailarinas','beige',1,1],['Sandalias','sandalia','café',1,1],
+  ['Bolsa de hombro','bolsa','café',2,2],['Aretes dorados','joyeria','camel',2,2],['Lentes de sol','lentes','negro',1,1],['Cinturón','cinturon','café',2,2],['Bufanda','bufanda','gris',3,1]];
+  const P=GEN==='m'?PW:PM;
+  P.forEach(([name,sub,color,warm,form,fit])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:fit==null?1:fit,img:'',cut:false}));
   save();S.prof=null;render();toast('Listo. Cámbialas por las tuyas cuando quieras')}
 
+$('#who').textContent=PROF[WHO].n+' ⇄';
 render();
-(async()=>{DB=await idbOpen();await idbAll();render()})();
+(async()=>{DB=await idbOpen();await idbAll();render();if(NEWDEV)openWho()})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
-var APP_VERSION = "2026-12-04.3";
+var APP_VERSION = "2026-12-04.4";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
   let lastUpdateCheck=0;
