@@ -332,10 +332,10 @@ Object.assign(ACC_GEN,{
  viaje:['mochila','gorra','lentes','bufanda ligera'],playa:['lentes de sol','gorra o sombrero','reloj resistente al agua','pulsera']});
 /* ---------- estado y almacenamiento ---------- */
 const KEY='armario_outfits_v1';
-let S={items:[],favs:[],ctl:{weather:'templado',occ:'casual',anchor:null,rain:false},vibe:{styles:[],tone:'',bold:1},neg:{},hideGap:[],plan:{},pack:null,wx:null,refs:[{id:'emiliano',n:'Emiliano Medina',traits:['totalook','denim','basico','mocasin','plomo','sastre','statement']}],results:[],seen:[],tab:'gen',msg:''};
-try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r){S.items=r.items||[];S.favs=r.favs||[];Object.assign(S.ctl,r.ctl||{});if(r.vibe)S.vibe=Object.assign(S.vibe,r.vibe);S.neg=r.neg||{};S.hideGap=r.hideGap||[];S.plan=r.plan||{};S.pack=r.pack||null;S.wx=r.wx||null;if(r.refs)S.refs=r.refs}}catch(e){}
+let S={me:{brands:['Zara','Bershka','Abercrombie','Hollister'],body:'atletico',leg:'ancho',likes:['basicos','zapatos','chamarras']},items:[],favs:[],ctl:{weather:'templado',occ:'casual',anchor:null,rain:false},vibe:{styles:[],tone:'',bold:1},neg:{},hideGap:[],plan:{},pack:null,wx:null,refs:[{id:'emiliano',n:'Emiliano Medina',traits:['totalook','denim','basico','mocasin','plomo','sastre','statement']}],results:[],seen:[],tab:'gen',msg:''};
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r){S.items=r.items||[];S.favs=r.favs||[];Object.assign(S.ctl,r.ctl||{});if(r.vibe)S.vibe=Object.assign(S.vibe,r.vibe);S.neg=r.neg||{};S.hideGap=r.hideGap||[];S.plan=r.plan||{};S.pack=r.pack||null;S.wx=r.wx||null;if(r.refs)S.refs=r.refs;if(r.me)S.me=Object.assign(S.me,r.me)}}catch(e){}
 S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)});
-function save(){try{localStorage.setItem(KEY,JSON.stringify({items:S.items,favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,wx:S.wx,refs:S.refs}))}catch(e){toast('Sin espacio guardando. Elimina alguna foto')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({items:S.items,favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,wx:S.wx,refs:S.refs,me:S.me}))}catch(e){toast('Sin espacio guardando. Elimina alguna foto')}}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2300)}
 const uid=()=>Math.random().toString(36).slice(2,9);
 const byId=id=>S.items.find(i=>i.id===id);
@@ -468,6 +468,12 @@ function score(o,ctl,jit){
   }
   if(S.vibe.bold===2&&acc.length===1)s+=1.4;
   if(S.vibe.bold===0&&acc.length>=1)s-=1.6;
+  {const me=S.me;
+   if(o.bottom){const bf=o.bottom.fit;if(me.leg==='ancho')s+=bf===2?1.6:bf===0?-1.8:0;else if(me.leg==='recto')s+=bf===1?.8:0;else if(me.leg==='ajustado')s+=bf===0?1:0;
+     if(me.body==='atletico'&&o.top&&o.top.fit===1&&bf===2)s+=.5}
+   if(me.likes.includes('basicos')&&acc.length===0)s+=.8;
+   if(me.likes.includes('zapatos')&&o.shoe&&['zapato','mocasin','botas'].includes(o.shoe.sub)&&occ!=='deportivo'&&occ!=='playa')s+=.9;
+   if(me.likes.includes('chamarras')&&o.outer&&weather!=='calor'&&['chamarra','bomber','overshirt','rompevientos'].includes(o.outer.sub))s+=.7}
   main.forEach(p=>{s-=(S.neg[p.id]||0)*1.5});
   main.forEach(p=>{const w=p.wears;if(!w||!w.length)s+=.3;else{const d=(Date.now()-new Date(w[w.length-1]+'T12:00:00').getTime())/864e5;if(d<3)s-=1.2;else if(d>14)s+=.3}});
   const trs=trends(o,ctl);s+=trs.length*.9+trs.filter(x=>REFTAGS.includes(x)).length*.8;
@@ -493,6 +499,7 @@ function why(o,ctl){
   const acc=[...new Set(cols.filter(c=>COL[c][1]==='a'))];
   if(acc.length===0)r.push('Paleta neutra: combina fácil y siempre se ve limpia.');
   else if(acc.length===1)r.push(`El ${acc[0]} es el protagonista y el resto lo acompaña.`);
+  if(S.me.leg==='ancho'&&o.bottom&&o.bottom.fit===2)r.push('Pantalón ancho: cómodo para tus piernas de entrenamiento y con caída limpia.');
   if(o.outer){r.push(o.outer.warm===1?'Capa ligera que te quitas si sube la temperatura.':'La capa te cubre del frío sin perder estilo.')}
   else if(ctl.weather==='calor')r.push('Sin capas: fresco para el calor.');
   const P=S.prof;const ys=[...new Set([o.top,o.bottom,o.vest,o.outer].filter(Boolean).map(styOf).filter(Boolean))];
@@ -669,6 +676,13 @@ const GAPS=[
  {sub:'chamarra',color:'café',fit:1,style:'street',name:'Chamarra de pana café',why:'Textura de pana sobre jeans y tirantes o playera, con tenis blancos.',t:2,ref:'basico'},
  {sub:'pantalon',color:'gris',fit:1,style:'minimal',name:'Pantalón gris plomo',why:'Neutro fresco y fácil de combinar para clima que cambia durante el día.',t:2,ref:'plomo'},
  {sub:'tank',color:'blanco',fit:1,style:'street',name:'Playera de tirantes blanca',why:'Base para capas: con chamarra encima y jeans funciona todo el año.',t:1,ref:'basico'},
+ {sub:'pantalon',color:'negro',fit:2,style:'minimal',bas:1,name:'Pantalón ancho negro básico',why:'Pierna ancha y caída recta: el básico que va con todo y le da espacio a tus piernas.',t:3},
+ {sub:'botas',color:'negro',fit:1,style:'street',name:'Botas negras',why:'Cierran un look con carácter y suben hasta lo más casual.',t:2},
+ {sub:'zapato',color:'negro',fit:1,style:'clasico',name:'Zapatos derby negros',why:'Con pantalón ancho y una playera básica se ven modernos, no formales.',t:2},
+ {sub:'bomber',color:'negro',fit:1,style:'street',name:'Bomber negro',why:'Chamarra cool y fácil: la capa que mejor se lleva con básicos.',t:3},
+ {sub:'chamarra',color:'denim',fit:1,style:'street',name:'Chamarra de mezclilla',why:'Clásica y versátil, sobre playera blanca o gris.',t:2},
+ {sub:'playera',color:'negro',fit:1,style:'minimal',bas:1,name:'Playera básica negra, corte regular',why:'Ajusta al hombro sin apretar: marca tu cuerpo atlético y combina con pantalón ancho.',t:2},
+ {sub:'playera',color:'gris',fit:1,style:'minimal',bas:1,name:'Playera básica gris',why:'Básico neutro que alterna con blanco y negro.',t:1},
  {sub:'pantalon',color:'denim',fit:2,style:'street',name:'Pantalón de mezclilla a juego',why:'Para armar mezclilla total con tu chamarra, en un tono distinto.',t:2,ref:'denim'}];
 const gk=g=>g.sub+'|'+g.color;
 function colorOK(a,b){
@@ -692,6 +706,7 @@ function gaps(){
     if(P.toneSet.includes(g.color))s+=1.5;
     if(g.ref&&activeTraits().includes(g.ref))s+=2.5;
     s+=Math.min(cp.length,12)*.2;
+    const me=S.me;if(me.leg==='ancho'&&g.fit===2&&SUBS[g.sub].cat==='bottom')s+=1.5;if(me.likes.includes('zapatos')&&['botas','zapato','mocasin'].includes(g.sub))s+=1.2;if(me.likes.includes('chamarras')&&SUBS[g.sub].cat==='capa')s+=1;if(me.likes.includes('basicos')&&g.bas)s+=1;
     return {g,s,cp,n};
   }).sort((a,b)=>b.s-a.s).slice(0,6);
 }
@@ -705,7 +720,7 @@ function ideasView(){
     const ex=cp.filter(x=>x.cat!==SUBS[g.sub].cat).sort((a,b)=>(COL[a.color][1]==='n'?0:1)-(COL[b.color][1]==='n'?0:1));
     const used=[];const seenCat=new Set();ex.forEach(x=>{if(used.length<2&&!seenCat.has(x.cat)){seenCat.add(x.cat);used.push(x)}});
     const fake={cat:SUBS[g.sub].cat,color:g.color};
-    return `<div class="gap"><div class="tile studio">${flat(fake)}</div><div class="gb"><b>${g.name}</b><span class="gw">${g.why}</span>
+    return `<div class="gap"><div class="tile studio">${flat(fake)}</div><div class="gb"><b>${g.name}</b><span class="gw">${g.why}</span>${S.me.brands.length?`<span class="gu">Búscala en ${S.me.brands.map(esc).join(', ')}.</span>`:''}
     <span class="gu">${cp.length?`Combina con ${cp.length} prendas tuyas${used.length?`, por ejemplo ${used.map(x=>esc(itemName(x))).join(' y ')}`:''}.`:'Todavía no tengo prendas tuyas para combinarla.'}</span>
     <div class="gbtn"><button class="mini" onclick="addGap(${i})">Ya la tengo</button><button class="mini" onclick="hideGapIdx(${i})">No me interesa</button></div></div></div>`}).join('')}</div></div>`;
   h+=trendNowHtml();
@@ -822,7 +837,7 @@ function packToggle(id){S.pack.done[id]=!S.pack.done[id];save();openPack()}
 
 /* respaldo e instalación */
 async function exportData(){
-  const data={app:'armario',v:1,at:new Date().toISOString(),items:S.items.map(i=>Object.assign({},i,{img:imgOf(i)})),favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,refs:S.refs};
+  const data={app:'armario',v:1,at:new Date().toISOString(),items:S.items.map(i=>Object.assign({},i,{img:imgOf(i)})),favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,refs:S.refs,me:S.me};
   const name='armario-respaldo-'+today()+'.json';const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
   try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Respaldo de Armario'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Respaldo guardado');
@@ -839,7 +854,7 @@ function doImport(){
   const d=S._imp;
   S.items=d.items.map(i=>{const it=Object.assign({},i);if(it.img){IMG[it.id]=it.img;if(idbPut(it.id,it.img))it.img=''}return it});
   S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)});
-  S.favs=d.favs||[];Object.assign(S.ctl,d.ctl||{});S.vibe=Object.assign({styles:[],tone:'',bold:1},d.vibe||{});S.neg=d.neg||{};S.hideGap=d.hideGap||[];S.plan=d.plan||{};S.pack=d.pack||null;S.refs=d.refs||S.refs;
+  S.favs=d.favs||[];Object.assign(S.ctl,d.ctl||{});S.vibe=Object.assign({styles:[],tone:'',bold:1},d.vibe||{});S.neg=d.neg||{};S.hideGap=d.hideGap||[];S.plan=d.plan||{};S.pack=d.pack||null;S.refs=d.refs||S.refs;S.me=Object.assign(S.me,d.me||{});
   S.results=[];S.prof=null;save();closeSheet();render();toast('Respaldo restaurado');
 }
 let DEF=null;
@@ -970,7 +985,14 @@ function openPicker(){
 }
 /* tu estilo */
 let V=null;
-function openVibe(){V={styles:[...S.vibe.styles],tone:S.vibe.tone,bold:S.vibe.bold,refs:JSON.parse(JSON.stringify(S.refs))};drawVibe()}
+function openVibe(){V={styles:[...S.vibe.styles],tone:S.vibe.tone,bold:S.vibe.bold,refs:JSON.parse(JSON.stringify(S.refs)),me:JSON.parse(JSON.stringify(S.me))};drawVibe()}
+const BRANDS=['Zara','Bershka','Pull&Bear','H&M','Uniqlo','Mango','Massimo Dutti','Abercrombie','Hollister','American Eagle','Levi\'s','Nike','Adidas'];
+function mTog(a,k){const i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);drawVibe()}
+function mBrand(k){mTog(V.me.brands,k)}
+function mLike(k){mTog(V.me.likes,k)}
+function mBody(k){V.me.body=k;drawVibe()}
+function mLeg(k){V.me.leg=k;drawVibe()}
+function mAddBrand(){const n=($('#bn').value||'').trim();if(n&&!V.me.brands.includes(n))V.me.brands.push(n);drawVibe()}
 function vToggle(k){const i=V.styles.indexOf(k);if(i>=0)V.styles.splice(i,1);else{if(V.styles.length>=2)V.styles.shift();V.styles.push(k)}drawVibe()}
 function vTone(k){V.tone=V.tone===k?'':k;drawVibe()}
 function vBold(n){V.bold=n;drawVibe()}
@@ -986,6 +1008,15 @@ function drawVibe(){
   <div class="chips">${Object.entries(TONEN).map(([k,l])=>`<button class="chip ${V.tone===k?'on':''}" onclick="vTone('${k}')">${l}</button>`).join('')}</div>
   <label class="f">Qué tan llamativo</label>
   <div class="seg">${BOLDN.map((l,n)=>`<button class="${V.bold===n?'on':''}" onclick="vBold(${n})"><b>${l}</b></button>`).join('')}</div>
+  <label class="f">Tu cuerpo y cómo te gusta el corte</label>
+  <div class="chips">${[['atletico','Atlético'],['delgado','Delgado'],['robusto','Robusto']].map(([k,l])=>`<button class="chip ${V.me.body===k?'on':''}" onclick="mBody('${k}')">${l}</button>`).join('')}</div>
+  <div class="hint" style="margin:10px 0 6px">Pantalón</div>
+  <div class="chips">${[['ancho','Ancho'],['recto','Recto'],['ajustado','Ajustado']].map(([k,l])=>`<button class="chip ${V.me.leg===k?'on':''}" onclick="mLeg('${k}')">${l}</button>`).join('')}</div>
+  <div class="hint" style="margin:10px 0 6px">Lo que más te late</div>
+  <div class="chips">${[['basicos','Básicos'],['zapatos','Zapatos y botas'],['chamarras','Chamarras cool']].map(([k,l])=>`<button class="chip ${V.me.likes.includes(k)?'on':''}" onclick="mLike('${k}')">${l}</button>`).join('')}</div>
+  <label class="f">Tus tiendas</label>
+  <div class="chips">${[...new Set([...BRANDS,...V.me.brands])].map(b=>`<button class="chip ${V.me.brands.includes(b)?'on':''}" onclick="mBrand(this.dataset.b)" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>
+  <div class="row2" style="margin-top:10px"><input type="text" id="bn" placeholder="Agregar otra tienda"><button class="btn ghost sm" style="flex:0 0 auto" onclick="mAddBrand()">Agregar</button></div>
   <label class="f">Referentes de estilo</label>
   <div class="hint" style="margin:0 0 10px">Creadores cuyo estilo te gusta. Elige qué rasgos tomo de cada uno para armar tus looks.</div>
   ${V.refs.map((r,ri)=>`<div class="refc"><div class="rh"><b>${esc(r.n)}</b><button class="mini" onclick="rDel(${ri})">Quitar</button></div>
@@ -996,7 +1027,7 @@ function drawVibe(){
   <div style="height:22px"></div><button class="btn" onclick="saveVibe()">Guardar mi estilo</button>
   <div style="height:10px"></div><button class="btn ghost" onclick="closeSheet()">Cancelar</button>`);
 }
-function saveVibe(){S.vibe={styles:V.styles,tone:V.tone,bold:V.bold};S.refs=V.refs;save();S.prof=null;S.results=[];S.seen=[];closeSheet();render();toast('Estilo guardado')}
+function saveVibe(){S.vibe={styles:V.styles,tone:V.tone,bold:V.bold};S.refs=V.refs;S.me=V.me;save();S.prof=null;S.results=[];S.seen=[];closeSheet();render();toast('Estilo guardado')}
 
 /* ---------- agregar / editar prenda ---------- */
 let E=null;
@@ -1125,7 +1156,7 @@ render();
 (async()=>{DB=await idbOpen();await idbAll();render()})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
-var APP_VERSION = "2026-12-04.1";
+var APP_VERSION = "2026-12-04.2";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
   let lastUpdateCheck=0;
