@@ -445,7 +445,7 @@ async function authGo(ev){
     const up=AU.m==='up';
     const r=up?await rpc('arm_signup',{p_user:u,p_pass:p,p_code:document.getElementById('au-c').value.trim().toUpperCase(),p_g:AU.g}):await rpc('arm_login',{p_user:u,p_pass:p});
     if(!r.ok){e.textContent=authErr(r.e);b.disabled=false;return false}
-    if(up&&r.g==='h'){const leg=localStorage.getItem('armario_outfits_v1');
+    if(r.g==='h'&&!localStorage.getItem('armario_outfits_v1_'+r.u)){const leg=localStorage.getItem('armario_outfits_v1');
       if(leg&&confirm('Encontré un clóset guardado en este dispositivo. ¿Lo paso a tu cuenta?')){try{const o=JSON.parse(leg);o._t=Date.now();localStorage.setItem('armario_outfits_v1_'+r.u,JSON.stringify(o))}catch(x){}}}
     localStorage.setItem('armario_sess',JSON.stringify({token:r.token,u:r.u,g:r.g}));location.reload();
   }catch(x){e.textContent='Sin conexión. Revisa tu internet e intenta otra vez.';b.disabled=false}
@@ -1322,7 +1322,7 @@ render();
 (async()=>{DB=await idbOpen();await idbAll();render();if(SESS)pullAll()})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
-var APP_VERSION = "2026-12-04.5";
+var APP_VERSION = "2026-12-04.6";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
   let lastUpdateCheck=0;
