@@ -241,11 +241,18 @@ nav .in{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
  .fab{right:max(16px,calc((100vw - 1040px)/2 + 16px))}
  .why{max-width:80ch}
 }
+#auth{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:none;-webkit-overflow-scrolling:touch}
+#auth.open{display:block}
+.au{max-width:440px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(40px + env(safe-area-inset-bottom))}
+.au input{display:block;width:100%;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-family:inherit;margin:6px 0 14px}
+.au-e{color:#e5484d;font-size:14px;min-height:20px;margin:0 0 10px}
+.whochip.s-ok::before,.whochip.s-off::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.whochip.s-ok::before{background:#3fb27f}.whochip.s-off::before{background:#e8a23a}
 </style>
 </head>
 <body>
 <header>
-  <div class="kick"><span id="date"></span><span class="kr"><button class="whochip" id="who" onclick="openWho()"></button><span id="cnt"></span></span></div>
+  <div class="kick"><span id="date"></span><span class="kr"><button class="whochip" id="who" onclick="openAcct()"></button><span id="cnt"></span></span></div>
   <h1>Armario<i>.</i></h1>
   <p class="tagline">Outfits con tu ropa, el clima de hoy y tu estilo.</p>
 </header>
@@ -258,6 +265,7 @@ nav .in{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 </div></nav>
 <button class="fab" id="fab" onclick="openEdit()" aria-label="Agregar ropa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Agregar ropa</button>
 <div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
+<div id="auth"></div>
 <div id="toast"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
 
@@ -356,21 +364,118 @@ Object.assign(ACC_GEN,{
  oficina:['reloj','cinturón de piel','portafolio o mochila limpia','lentes'],cita:['reloj','pulsera discreta','lentes','cinturón'],
  viaje:['mochila','gorra','lentes','bufanda ligera'],playa:['lentes de sol','gorra o sombrero','reloj resistente al agua','pulsera']});
 /* ---------- estado y almacenamiento ---------- */
-const PROF={sebas:{n:'Sebas',k:'armario_outfits_v1',g:'h'},lia:{n:'Lía',k:'armario_outfits_v1_lia',g:'m'}};
-let WHO=null,NEWDEV=false;
-try{const u=new URLSearchParams(location.search).get('u');if(u&&PROF[u])localStorage.setItem('armario_who',u);WHO=localStorage.getItem('armario_who');
- if(!PROF[WHO]){WHO=null;if(localStorage.getItem('armario_outfits_v1'))WHO='sebas'}}catch(e){}
-if(!WHO){NEWDEV=true;WHO='sebas'}
-const KEY=PROF[WHO].k,GEN=PROF[WHO].g;
+const SB='https://kmthfbxbmymdhrrmrzop.supabase.co/rest/v1/rpc/';
+const SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImttdGhmYnhibXltZGhycm1yem9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTA5NzksImV4cCI6MjExMTk4Njk3OX0.TxiefZSmQeVE20KBciD_cUqnUxe_VKvSq0EzAHLh-9A';
+async function rpc(fn,a){const r=await fetch(SB+fn,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'content-type':'application/json'},body:JSON.stringify(a||{})});if(!r.ok)throw new Error('http '+r.status);const t=await r.text();return t?JSON.parse(t):null}
+let SESS=null;try{SESS=JSON.parse(localStorage.getItem('armario_sess')||'null')}catch(e){}
+if(SESS&&!(SESS.token&&SESS.u&&SESS.g))SESS=null;
+const GEN=SESS?SESS.g:'h',KEY='armario_outfits_v1_'+(SESS?SESS.u:'_');
+const UPK='armario_up_'+(SESS?SESS.u:'_');
 const MEDEF=GEN==='m'?{brands:[],body:'',leg:'',likes:[]}:{brands:['Zara','Bershka','Abercrombie','Hollister'],body:'atletico',leg:'ancho',likes:['basicos','zapatos','chamarras']};
 const subOK=(k,v)=>!v.g||v.g===GEN||S.items.some(i=>i.sub===k);
 const vGroups=()=>GROUPS.filter(g=>Object.entries(SUBS).some(([k,v])=>v.cat===g.cat&&subOK(k,v)));
-function openWho(){openSheet(`<h2>¿Quién eres?</h2><p style="color:var(--mute);margin:6px 0 0">Cada quien tiene su clóset y su estilo aparte en este dispositivo.</p>${Object.entries(PROF).map(([k,p])=>`<button class="btn ${k===WHO&&!NEWDEV?'':'ghost'}" style="margin-top:12px" onclick="setWho('${k}')">${p.n}${k===WHO&&!NEWDEV?' (actual)':''}</button>`).join('')}${NEWDEV?'':'<div style="height:10px"></div><button class="btn ghost" onclick="closeSheet()">Cerrar</button>'}`)}
-function setWho(k){try{localStorage.setItem('armario_who',k)}catch(e){}location.href=location.pathname}
+/* ---------- sincronización con la cuenta ---------- */
+const SYN={busy:false,dirty:false,timer:null,st:'ok',lp:0};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const sig=s=>s.length+':'+s.slice(-24);
+const getUp=()=>{try{return JSON.parse(localStorage.getItem(UPK)||'{}')||{}}catch(e){return{}}};
+const setUp=o=>{try{localStorage.setItem(UPK,JSON.stringify(o))}catch(e){}};
+function setSync(st){SYN.st=st;const w=document.getElementById('who');if(w)w.className='whochip s-'+st}
+function schedSync(){if(!SESS)return;setSync('off');clearTimeout(SYN.timer);SYN.timer=setTimeout(()=>syncUp(true),1500)}
+function sessLost(){try{localStorage.removeItem('armario_sess')}catch(e){}SESS=null;toast('Tu sesión venció. Entra otra vez');showAuth('in')}
+async function syncUp(dataToo){
+  if(!SESS)return false;
+  while(SYN.busy)await sleep(150);
+  SYN.busy=true;let ok=false;
+  try{
+    const up=getUp();
+    for(const i of S.items){const im=imgOf(i);if(!im)continue;const sg=sig(im);if(up[i.id]===sg)continue;
+      const r=await rpc('arm_put_img',{p_token:SESS.token,p_id:i.id,p_img:im});
+      if(r.ok){up[i.id]=sg;setUp(up)}else if(r.e==='sesion'){SYN.busy=false;sessLost();return false}}
+    if(dataToo!==false){
+      const d=dataObj();d.items=d.items.map(i=>{const c=Object.assign({},i);delete c.img;return c});delete d.wx;
+      const r=await rpc('arm_put_data',{p_token:SESS.token,p_data:d});
+      if(r.ok)ok=true;else if(r.e==='sesion'){SYN.busy=false;sessLost();return false}
+    }else ok=true;
+  }catch(e){ok=false}
+  SYN.busy=false;setSync(ok?'ok':'off');return ok;
+}
+async function pullImgs(){
+  const r=await rpc('arm_list_imgs',{p_token:SESS.token});if(!r.ok)return;
+  const need=r.ids.filter(id=>{const it=S.items.find(i=>i.id===id);return it&&!imgOf(it)});
+  const up=getUp();let inl=false;
+  for(let k=0;k<need.length;k+=6){
+    const g=await rpc('arm_get_imgs',{p_token:SESS.token,p_ids:need.slice(k,k+6)});if(!g.ok)break;
+    for(const id in g.imgs){const v=g.imgs[id];IMG[id]=v;if(!idbPut(id,v)){const it=S.items.find(i=>i.id===id);if(it){it.img=v;inl=true}}up[id]=sig(v)}
+    render();
+  }
+  setUp(up);if(inl){try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){}}
+}
+async function pullAll(){
+  if(!SESS)return;
+  try{
+    const r=await rpc('arm_get_data',{p_token:SESS.token});
+    if(!r.ok){if(r.e==='sesion')sessLost();return}
+    const cd=r.data;const newer=cd&&(cd._t||0)>(S.t||0);
+    if(newer){applyData(cd);S.prof=null;S.results=[];S.seen=[];try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){}render()}
+    await pullImgs();
+    await syncUp(!cd||(S.t||0)>(cd._t||0));
+  }catch(e){setSync('off')}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SESS&&Date.now()-SYN.lp>30000){SYN.lp=Date.now();pullAll()}});
+/* ---------- entrar / crear cuenta ---------- */
+function authErr(e){return({credenciales:'Usuario o contraseña incorrectos.',bloqueado:'Demasiados intentos. Espera unos minutos.',codigo:'Ese código de invitación no es correcto.',usuario:'El usuario debe tener de 3 a 20 letras, números, punto o guion bajo.',clave:'La contraseña debe tener al menos 6 caracteres.',existe:'Ese usuario ya existe. Elige otro.',lleno:'Ya no hay cupo para más cuentas.',genero:'Elige una opción.',sesion:'Tu sesión venció.'})[e]||'No se pudo. Intenta de nuevo.'}
+const AU={m:'in',g:'h'};
+function showAuth(m){
+  if(m)AU.m=m;const up=AU.m==='up';const el=document.getElementById('auth');el.classList.add('open');
+  el.innerHTML=`<div class="au"><div class="kick"><span>Tu clóset en la nube</span></div><h1>Armario<i>.</i></h1><p class="tagline">Entra con tu usuario y tu contraseña. Tu ropa y tus fotos son solo tuyas.</p>
+  <div class="seg" style="grid-template-columns:1fr 1fr;margin:20px 0 6px"><button class="${up?'':'on'}" onclick="showAuth('in')"><b>Entrar</b></button><button class="${up?'on':''}" onclick="showAuth('up')"><b>Crear cuenta</b></button></div>
+  <form onsubmit="return authGo(event)">
+  <label class="f">Usuario</label><input id="au-u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <label class="f">Contraseña</label><input id="au-p" type="password" autocomplete="${up?'new-password':'current-password'}" required>
+  ${up?`<label class="f">Código de invitación</label><input id="au-c" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" required>
+  <label class="f">Quién eres</label><div class="chips"><button type="button" class="chip ${AU.g==='h'?'on':''}" onclick="AU.g='h';this.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===this))">Hombre</button><button type="button" class="chip ${AU.g==='m'?'on':''}" onclick="AU.g='m';this.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===this))">Mujer</button></div><div class="hint" style="margin-top:8px">Con esto te muestro prendas y sugerencias que van contigo.</div>`:''}
+  <div id="au-e" class="au-e" role="alert"></div>
+  <button class="btn" id="au-b" type="submit">${up?'Crear cuenta':'Entrar'}</button></form></div>`;
+}
+async function authGo(ev){
+  ev.preventDefault();const b=document.getElementById('au-b'),e=document.getElementById('au-e');e.textContent='';b.disabled=true;
+  try{
+    const u=document.getElementById('au-u').value,p=document.getElementById('au-p').value;
+    const up=AU.m==='up';
+    const r=up?await rpc('arm_signup',{p_user:u,p_pass:p,p_code:document.getElementById('au-c').value.trim().toUpperCase(),p_g:AU.g}):await rpc('arm_login',{p_user:u,p_pass:p});
+    if(!r.ok){e.textContent=authErr(r.e);b.disabled=false;return false}
+    if(up&&r.g==='h'){const leg=localStorage.getItem('armario_outfits_v1');
+      if(leg&&confirm('Encontré un clóset guardado en este dispositivo. ¿Lo paso a tu cuenta?')){try{const o=JSON.parse(leg);o._t=Date.now();localStorage.setItem('armario_outfits_v1_'+r.u,JSON.stringify(o))}catch(x){}}}
+    localStorage.setItem('armario_sess',JSON.stringify({token:r.token,u:r.u,g:r.g}));location.reload();
+  }catch(x){e.textContent='Sin conexión. Revisa tu internet e intenta otra vez.';b.disabled=false}
+  return false;
+}
+function openAcct(){
+  openSheet(`<h2>@${esc(SESS.u)}</h2><p style="color:var(--mute);margin:6px 0 0">${SYN.st==='ok'?'Todo está guardado en tu cuenta.':'Hay cambios por subir. Se suben solos cuando haya internet.'}</p>
+  <label class="f">Cambiar contraseña</label><input id="cp-o" type="password" placeholder="Contraseña actual" autocomplete="current-password"><input id="cp-n" type="password" placeholder="Nueva contraseña (mínimo 6)" autocomplete="new-password" style="margin-top:8px">
+  <div style="height:10px"></div><button class="btn ghost" onclick="chPass()">Guardar contraseña</button>
+  <div style="height:22px"></div><button class="btn danger" onclick="logout()">Cerrar sesión</button>
+  <div style="height:10px"></div><button class="btn ghost" onclick="closeSheet()">Cerrar</button>`);
+}
+async function chPass(){
+  try{const r=await rpc('arm_change_pass',{p_token:SESS.token,p_old:document.getElementById('cp-o').value,p_new:document.getElementById('cp-n').value});
+    if(r.ok){closeSheet();toast('Contraseña cambiada')}else toast(authErr(r.e))}catch(e){toast('Sin conexión')}
+}
+async function logout(){
+  toast('Guardando…');const ok=await syncUp(true);
+  if(!ok&&!confirm('No pude subir tus últimos cambios. Si cierras sesión se perderán en este dispositivo. ¿Cerrar sesión de todos modos?'))return;
+  try{await rpc('arm_logout',{p_token:SESS.token})}catch(e){}
+  [ 'armario_sess',KEY,UPK ].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  try{if(DB)DB.close();const q=indexedDB.deleteDatabase('armario_img');q.onsuccess=q.onerror=q.onblocked=()=>location.reload()}catch(e){location.reload()}
+  setTimeout(()=>location.reload(),1500);
+}
 let S={me:MEDEF,items:[],favs:[],ctl:{weather:'templado',occ:'casual',anchor:null,rain:false},vibe:{styles:[],tone:'',bold:1},neg:{},hideGap:[],plan:{},pack:null,wx:null,refs:GEN==='m'?[]:[{id:'emiliano',n:'Emiliano Medina',traits:['totalook','denim','basico','mocasin','plomo','sastre','statement']}],results:[],seen:[],tab:'gen',msg:''};
-try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r){S.items=r.items||[];S.favs=r.favs||[];Object.assign(S.ctl,r.ctl||{});if(r.vibe)S.vibe=Object.assign(S.vibe,r.vibe);S.neg=r.neg||{};S.hideGap=r.hideGap||[];S.plan=r.plan||{};S.pack=r.pack||null;S.wx=r.wx||null;if(r.refs)S.refs=r.refs;if(r.me)S.me=Object.assign(S.me,r.me)}}catch(e){}
+function applyData(r){try{if(!r)return;S.items=r.items||[];S.favs=r.favs||[];Object.assign(S.ctl,r.ctl||{});if(r.vibe)S.vibe=Object.assign(S.vibe,r.vibe);S.neg=r.neg||{};S.hideGap=r.hideGap||[];S.plan=r.plan||{};S.pack=r.pack||null;S.wx=r.wx||null;if(r.refs)S.refs=r.refs;if(r.me)S.me=Object.assign(S.me,r.me);S.t=r._t||0;S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)})}catch(e){}}
+try{applyData(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
 S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)});
-function save(){try{localStorage.setItem(KEY,JSON.stringify({items:S.items,favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,wx:S.wx,refs:S.refs,me:S.me}))}catch(e){toast('Sin espacio guardando. Elimina alguna foto')}}
+function dataObj(){return {items:S.items,favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,wx:S.wx,refs:S.refs,me:S.me,_t:S.t||0}}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){toast('Sin espacio guardando. Elimina alguna foto')}schedSync()}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2300)}
 const uid=()=>Math.random().toString(36).slice(2,9);
 const byId=id=>S.items.find(i=>i.id===id);
@@ -1212,12 +1317,12 @@ function starter(){
   P.forEach(([name,sub,color,warm,form,fit])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:fit==null?1:fit,img:'',cut:false}));
   save();S.prof=null;render();toast('Listo. Cámbialas por las tuyas cuando quieras')}
 
-$('#who').textContent=PROF[WHO].n+' ⇄';
+if(SESS){$('#who').textContent='@'+SESS.u;setSync('ok')}else{$('#who').style.display='none';showAuth('in')}
 render();
-(async()=>{DB=await idbOpen();await idbAll();render();if(NEWDEV)openWho()})();
+(async()=>{DB=await idbOpen();await idbAll();render();if(SESS)pullAll()})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
-var APP_VERSION = "2026-12-04.4";
+var APP_VERSION = "2026-12-04.5";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
   let lastUpdateCheck=0;
