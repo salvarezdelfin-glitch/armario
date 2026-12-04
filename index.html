@@ -1027,7 +1027,7 @@ function installHtml(){
 }
 async function doInstall(){if(!DEF)return;DEF.prompt();try{await DEF.userChoice}catch(e){}DEF=null;render()}
 
-function cap(){cap();const p=$('#pr');if(p)E.price=p.value}
+function cap(){const n=$('#nm');if(n)E.name=n.value.trim();const p=$('#pr');if(p)E.price=p.value}
 function wearE(){cap();addWear(E);drawEdit()}
 
 /* ---------- vistas ---------- */
@@ -1200,8 +1200,8 @@ function drawEdit(){
   const stt=E._busy?'Quitando el fondo…':E._msg?esc(E._msg):E.img?(E.cut?'Así se verá colgada en tu clóset.':'Foto original.'):'Toma una foto y la recorto para colgarla en tu clóset.';
   openSheet(`<h2>${E._new?'Nueva prenda':'Editar prenda'}</h2>
   <div class="prevbox">${cell(E,true)}<div class="stt">${stt}</div></div>
-  <div class="row2"><button class="btn ghost sm" onclick="$('#cam').click()">Tomar foto</button><button class="btn ghost sm" onclick="$('#gal').click()">Elegir de galería</button>${E.img?'<button class="btn ghost sm" style="flex:0 0 auto" onclick="E.img=\'\';E.cut=false;E._src=null;E._msg=\'\';drawEdit()">Quitar foto</button>':''}</div>
-  <input type="file" accept="image/*" capture="environment" id="cam" hidden><input type="file" accept="image/*" id="gal" hidden>
+  <div class="row2"><button class="btn ghost sm" onclick="$('#cam').click()">Tomar foto</button><button class="btn ghost sm" onclick="$('#gal').click()">Elegir de galería</button>${E._new&&!E.img?'<button class="btn ghost sm" onclick="multi.click()">Varias a la vez</button>':''}${E.img?'<button class="btn ghost sm" style="flex:0 0 auto" onclick="E.img=\'\';E.cut=false;E._src=null;E._msg=\'\';drawEdit()">Quitar foto</button>':''}</div>
+  <input type="file" accept="image/*" capture="environment" id="cam" hidden><input type="file" accept="image/*" id="gal" hidden><input type="file" accept="image/*" id="multi" multiple hidden>
   ${E._src?`<label class="f">Fondo</label><div class="chips"><button class="chip ${E.mode!=='orig'?'on':''}" onclick="setMode('cut')">Quitar fondo</button><button class="chip ${E.mode==='orig'?'on':''}" onclick="setMode('orig')">Foto original</button></div>
   ${E.mode!=='orig'?`<div class="chips" style="margin-top:8px">${['Menos','Normal','Más'].map((l,n)=>`<button class="chip ${E.tol===n+1?'on':''}" onclick="setTol(${n+1})">${l} recorte</button>`).join('')}</div><div class="hint">Funciona mejor con la prenda sobre un fondo liso, como una cama o una pared, de color distinto a la prenda.</div>`:''}`:''}
   <label class="f">Tipo de prenda</label><select id="cat">${vGroups().map(g=>`<optgroup label="${g.n}">${Object.entries(SUBS).filter(([k,v])=>v.cat===g.cat&&(subOK(k,v)||k===E.sub)).map(([k,v])=>`<option value="${k}" ${E.sub===k?'selected':''}>${v.n}</option>`).join('')}</optgroup>`).join('')}</select>
@@ -1219,10 +1219,10 @@ function drawEdit(){
   <button class="btn" onclick="saveItem()">Guardar prenda</button>
   ${E._new?'':`<div style="height:10px"></div><button class="btn ghost" onclick="useItem()">Armar outfit con esta prenda</button><div style="height:10px"></div><button class="btn danger" onclick="delItem()">Eliminar prenda</button>`}
   <div style="height:10px"></div><button class="btn ghost" onclick="closeSheet()">Cancelar</button>`);
-  $('#cat').onchange=e=>{cap();E.sub=e.target.value;E.cat=SUBS[E.sub].cat;if(E._new){E.warm=SUBS[E.sub].w;E.form=SUBS[E.sub].f}drawEdit()};
+  $('#cat').onchange=e=>{cap();E._userSub=true;E.sub=e.target.value;E.cat=SUBS[E.sub].cat;if(E._new){E.warm=SUBS[E.sub].w;E.form=SUBS[E.sub].f}drawEdit()};
   const onFile=async e=>{const f=e.target.files[0];if(!f)return;cap();
     try{const im=await loadImg(f);E._src=scaled(im,560);E.mode='cut';E.tol=2;processPhoto()}catch(err){E._msg='No pude abrir esa foto. Prueba con otra.';drawEdit()}};
-  $('#cam').onchange=onFile;$('#gal').onchange=onFile;
+  $('#cam').onchange=onFile;$('#gal').onchange=onFile;$('#multi').onchange=e=>{const fl=[...e.target.files];e.target.value='';batchAdd(fl)};
 }
 function seg(opts,cur,field){return `<div class="chips">${opts.map(([k,l])=>`<button class="chip ${k===cur?'on':''}" onclick="cap();E.${field}=${k};drawEdit()">${l}</button>`).join('')}</div>`}
 function segS(opts,cur,field){return `<div class="chips">${opts.map(([k,l])=>`<button class="chip ${k===cur?'on':''}" onclick="cap();E.${field}=(E.${field}==='${k}'?'':'${k}');drawEdit()">${l}</button>`).join('')}</div>`}
@@ -1237,6 +1237,7 @@ function encode(c,max){
   let u=o.toDataURL('image/webp',.82);if(u.indexOf('data:image/webp')!==0)u=o.toDataURL('image/png');return u;
 }
 function cutout(src,level){
+  SHAPE=null;
   const w=src.width,h=src.height;
   const d=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h);const a=d.data;
   const ring=Math.max(2,Math.round(Math.min(w,h)*.025));const bs=[];
@@ -1274,6 +1275,12 @@ function cutout(src,level){
     if(fg[i]){al=255;if(edge[i])al=0;else if(edge[i-1]||edge[i+1]||edge[i-w]||edge[i+w])al=170}
     a[i*4+3]=al;if(al){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
   if(x1<=x0||y1<=y0)return null;
+  {const bw=x1-x0+1,bh=y1-y0+1;let area=0;const rs=[],gs=[],bs2=[];
+   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*w+x;if(fg[i]){area++;if(!edge[i]&&(i%3===0)){rs.push(a[i*4]);gs.push(a[i*4+1]);bs2.push(a[i*4+2])}}}
+   const rowW=r=>{const y=y0+Math.min(bh-1,Math.floor(r*bh));let c=0;for(let x=x0;x<=x1;x++)if(fg[y*w+x])c++;return c/bw};
+   let gap=0,tot=0;for(let y=y0+Math.floor(bh*.7);y<=y1;y++)for(let x=x0+Math.floor(bw*.4);x<=x0+Math.floor(bw*.6);x++){tot++;if(!fg[y*w+x])gap++}
+   const med=v=>{v.sort((p,q)=>p-q);return v.length?v[v.length>>1]:128};
+   SHAPE={asp:bw/bh,fill:area/(bw*bh),top:rowW(.12),mid:rowW(.5),bot:rowW(.9),gap:tot?gap/tot:0,rgb:[med(rs),med(gs),med(bs2)]}}
   const full=document.createElement('canvas');full.width=w;full.height=h;full.getContext('2d').putImageData(d,0,0);
   const pad=Math.round(Math.max(x1-x0,y1-y0)*.05);
   const cx=Math.max(0,x0-pad),cy=Math.max(0,y0-pad),cw=Math.min(w,x1+pad)-cx,ch=Math.min(h,y1+pad)-cy;
@@ -1286,7 +1293,7 @@ function processPhoto(){
   setTimeout(()=>{
     let res=null;
     if(E.mode!=='orig'){try{res=cutout(E._src,E.tol||2)}catch(e){res=null}}
-    if(res){E.img=res;E.cut=true;E._msg=''}
+    if(res){E.img=res;E.cut=true;E._msg='';applyGuess()}
     else{E.img=encode(E._src,360);E.cut=false;E._msg=E.mode==='orig'?'':'No pude separar la prenda del fondo. Prueba con fondo liso y de otro color, o cambia el nivel de recorte.'}
     E._busy=false;drawEdit();
   },40);
@@ -1301,6 +1308,48 @@ function saveItem(){
   save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda guardada')}
 function delItem(){delete IMG[E.id];idbDel(E.id);S.items=S.items.filter(i=>i.id!==E.id);if(S.ctl.anchor===E.id)S.ctl.anchor=null;save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda eliminada')}
 function useItem(){S.ctl.anchor=E.id;save();closeSheet();S.results=[];S.tab='gen';doGen(false)}
+/* ---------- detectar tipo y color de la prenda a partir del recorte ---------- */
+let SHAPE=null;
+function nearColor(rgb){
+  const [r,g,b]=rgb;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;
+  if(sat<.16){return mx<70?'negro':mx>205?'blanco':mx>150?'gris':'gris'}
+  let best='negro',bd=1e9;
+  for(const [k,v] of Object.entries(COL)){const h=v[0];const R=parseInt(h.slice(1,3),16),G=parseInt(h.slice(3,5),16),B=parseInt(h.slice(5,7),16);
+    const d=2*(r-R)**2+4*(g-G)**2+3*(b-B)**2;if(d<bd){bd=d;best=k}}
+  return best;
+}
+function guessSub(s){
+  if(!s)return null;
+  if(s.asp>1.3&&s.fill<.85)return 'tenis';
+  if(s.asp<.6)return 'pantalon';
+  if(s.gap>.5&&s.asp<1.1)return s.asp>.85?'short':'pantalon';
+  if(s.fill>.8&&s.asp>.75&&s.asp<1.25&&s.top<.9&&s.mid>.7)return 'camisa';
+  return 'playera';
+}
+function applyGuess(){
+  if(!E._new||E._userSub||!SHAPE)return;
+  const sub=guessSub(SHAPE);if(!sub)return;
+  E.sub=sub;E.cat=SUBS[sub].cat;E.warm=SUBS[sub].w;E.form=SUBS[sub].f;E.color=nearColor(SHAPE.rgb);
+  E._msg='Detecté: '+SUBS[sub].s.toLowerCase()+' '+E.color+'. Si no es, cámbialo abajo.';
+}
+async function batchAdd(files){
+  files=[...files];if(!files.length)return;let n=0,ok=0;
+  for(const f of files){
+    n++;toast('Procesando '+n+' de '+files.length+'…');
+    try{
+      const im=await loadImg(f);const src=scaled(im,560);let res=null;SHAPE=null;
+      try{res=cutout(src,2)}catch(e){res=null}
+      let sub='playera',color='negro',cut=true;
+      if(res){sub=guessSub(SHAPE)||'playera';color=nearColor(SHAPE.rgb)}else{res=encode(src,360);cut=false}
+      const it={id:uid(),name:'',sub,cat:SUBS[sub].cat,color,warm:SUBS[sub].w,form:SUBS[sub].f,style:'',fit:1,img:'',cut,price:'',wears:[],away:false,added:today()};
+      if(idbPut(it.id,res)){IMG[it.id]=res}else{IMG[it.id]=res;it.img=res}
+      S.items.push(it);ok++;
+      await sleep(30);
+    }catch(e){}
+  }
+  save();S.results=[];S.prof=null;closeSheet();S.tab='closet';render();
+  toast(ok?('Agregué '+ok+' prenda'+(ok>1?'s':'')+'. Toca una si quieres corregir su tipo o color'):'No pude abrir esas fotos');
+}
 function starter(){
   const PM=[['Playera blanca','playera','blanco',1,1],['Playera negra','playera','negro',1,1],['Camisa de lino','camisa','beige',1,2],['Camisa blanca','camisa','blanco',1,3],['Camisa azul marino','camisa','marino',2,2],['Polo','polo','azul',1,2],['Suéter gris','sueter','gris',3,2],['Suéter vino','sueter','vino',3,2],['Sudadera gris','hoodie','gris',2,1],
   ['Jeans oscuros','jeans','denim',2,1],['Jeans negros','jeans','negro',2,1],['Chinos beige','pantalon','beige',2,2],['Pantalón de vestir gris','pantalon','gris',2,3],['Shorts','short','beige',1,0],['Joggers','jogger','gris',2,0],
@@ -1322,7 +1371,7 @@ render();
 (async()=>{DB=await idbOpen();await idbAll();render();if(SESS)pullAll()})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
-var APP_VERSION = "2026-12-04.6";
+var APP_VERSION = "2026-12-04.7";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
   let lastUpdateCheck=0;
