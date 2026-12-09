@@ -729,7 +729,7 @@ function generate(reroll){
   const canTB=tops.length&&bots.length, canV=vs.length;
   if(!canTB&&!canV){S.results=[];return 'nomain'}
   const seen=new Set(reroll?S.seen:[]);const map=new Map();
-  for(let n=0;n<700;n++){
+  for(let n=0;n<1800;n++){
     const o={forced:A&&A.cat==='capa'};
     const v=useV?true:useTB?false:(canV&&(!canTB||Math.random()<.3));
     if(v&&canV)o.vest=pick(vs);else if(canTB){o.top=pick(tops);o.bottom=pick(bots)}else continue;
@@ -743,11 +743,11 @@ function generate(reroll){
     const s=score(o,ctl,reroll?2.5:1.2);
     if(!map.has(key)||map.get(key).s<s)map.set(key,{o,s,key});
   }
-  const all=[...map.values()].sort((a,b)=>b.s-a.s).slice(0,140);
+  const all=[...map.values()].sort((a,b)=>b.s-a.s).slice(0,260);
   all.forEach(c=>{c.f=formulaOf(c.o,ctl)});
   const out=[];const idsOf=c=>[c.o.top,c.o.bottom,c.o.vest,c.o.outer,c.o.shoe].filter(Boolean).map(x=>x.id);
   const top0=all.length?all[0].s:0;
-  while(out.length<6&&all.length){
+  while(out.length<18&&all.length){
     let bi=-1,bv=-1e9;
     all.forEach((c,i)=>{const mine=idsOf(c);let pen=0;
       out.forEach(r=>{const o2=idsOf(r);mine.forEach(x=>{if(o2.includes(x))pen+=1.4});
@@ -755,7 +755,7 @@ function generate(reroll){
         if(r.o.shoe&&c.o.shoe&&r.o.shoe.id===c.o.shoe.id)pen+=.8;
         if(r.f&&c.f&&r.f.n===c.f.n)pen+=1.5});
       const v=c.s-pen;if(v>bv){bv=v;bi=i}});
-    if(out.length>=3&&all[bi].s<top0-7)break;
+    if(out.length>=3&&all[bi].s<top0-14)break;
     out.push(all.splice(bi,1)[0]);
   }
   if(!out.length&&reroll){S.seen=[];return generate(false)}
@@ -1142,7 +1142,8 @@ function genView(){
   ${A?`<div style="margin-top:10px"><button class="btn ghost sm" onclick="setCtl('anchor',null)">Quitar prenda</button></div>`:''}</div>
   <div class="sec"><button class="btn" onclick="doGen(false)">${S.results.length?'Armar otra tanda':'Armar mi outfit'}</button></div>`;
   if(S.msg==='nomain')h+=`<div class="empty"><h2>Faltan prendas</h2>Necesito al menos una parte de arriba y una de abajo, o un vestido, para armar outfits.<button class="btn sm" onclick="go('closet')">Ir al clóset</button></div>`;
-  S.results.forEach((r,i)=>{
+  const SN=S.showN||6;
+  S.results.slice(0,SN).forEach((r,i)=>{
     const fav=isFav(r);
     h+=`<article class="look"><div class="lh"><span class="num">${String(i+1).padStart(2,'0')}</span><div class="t"><div class="k">${r.title?esc(r.title):'Look'}</div><div class="m">${OCC[c.occ].n} · ${WX[c.weather].n}</div></div>
     <button class="heart ${fav?'on':''}" aria-label="${fav?'Quitar de guardados':'Guardar look'}" onclick="toggleFav(${i})">${heartSvg(fav)}</button></div>
@@ -1150,6 +1151,8 @@ function genView(){
     <div class="pills">${(r.tr||[]).map(t=>`<span class="pill">${esc(t)}</span>`).join('')}${(r.acc||[]).map(a=>`<span class="pill have">${esc(itemName(a))}</span>`).join('')}</div>
     ${(r.alt||[]).map(a=>`<div class="alt">Variante: cambia <b>${esc(itemName(a.from))}</b> por <b>${esc(itemName(a.to))}</b></div>`).join('')}<div class="acts"><button class="mini" onclick="wearLook('res',${i})">Me lo puse hoy</button><button class="mini" onclick="openPlan('res',${i})">Planear</button><button class="nope" onclick="dislike(${i})">No va conmigo</button></div></article>`;
   });
+  if(S.results.length>SN)h+=`<div class="sec"><button class="btn ghost" onclick="moreLooks()">Ver más looks (${S.results.length-SN} más)</button></div>`;
+  if(S.occAlt&&S.occAlt.length&&A)h+=`<div class="sec"><p class="lbl">${esc(itemName(A))} en otras ocasiones</p>${S.occAlt.map(({occ,r})=>`<article class="look"><div class="lh"><div class="t"><div class="k">${esc(OCC[occ].n)}</div><div class="m">${r.title?esc(r.title):'Look'}</div></div></div>${piecesHtml(r.o)}<div class="why">${esc(r.why)}</div><div class="acts"><button class="mini" onclick="setO('${occ}');doGen(false)">Ver más de ${esc(OCC[occ].n)}</button></div></article>`).join('')}</div>`;
   if(S.results.length){
     const ac=[...(ACC_W[c.weather]||[]),...ACC_GEN[c.occ]].slice(0,5);
     h+=`<div class="sec notes"><p class="lbl">Accesorios que le van</p><div class="chips" style="margin-bottom:6px">${ac.map(a=>`<span class="pill have">${esc(a)}</span>`).join('')}</div></div>
@@ -1160,7 +1163,15 @@ function genView(){
   h+=shopHtml();
   return h;
 }
-function doGen(re){S.msg=generate(re);render();if(S.msg==='ok'){setTimeout(()=>{const e=document.querySelector('.look');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},60)}}
+function occAlts(){
+  S.occAlt=[];const c=S.ctl;if(!c.anchor)return;
+  const keep={res:S.results,seen:S.seen,occ:c.occ};
+  const A=byId(c.anchor),sk=new Set();
+  Object.keys(OCC).forEach(k=>{if(k===keep.occ||(OCC_BAD[k]&&A&&OCC_BAD[k].s.includes(A.sub)))return;c.occ=k;S.seen=[];if(generate(false)==='ok'&&S.results[0]&&!sk.has(S.results[0].key)){sk.add(S.results[0].key);S.occAlt.push({occ:k,r:S.results[0]})}});
+  c.occ=keep.occ;S.results=keep.res;S.seen=keep.seen;
+}
+function moreLooks(){S.showN=(S.showN||6)+6;render()}
+function doGen(re){S.msg=generate(re);if(!re)S.showN=6;if(S.msg==='ok'&&S.ctl.anchor&&!re)occAlts();else if(!S.ctl.anchor)S.occAlt=[];render();if(S.msg==='ok'){setTimeout(()=>{const e=document.querySelector('.look');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},60)}}
 function dislike(i){const r=S.results[i];[r.o.top,r.o.bottom,r.o.vest,r.o.outer].filter(Boolean).forEach(p=>{S.neg[p.id]=(S.neg[p.id]||0)+1});save();toast('Anotado: te muestro menos de esto');doGen(true)}
 function favKey(r){return [r.o.top,r.o.bottom,r.o.vest,r.o.outer,r.o.shoe].map(x=>x?x.id:'-').join('|')}
 function isFav(r){return S.favs.some(f=>f.key===favKey(r))}
@@ -1504,7 +1515,7 @@ render();
 (async()=>{DB=await idbOpen();await idbAll();render();if(SESS)pullAll()})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
-var APP_VERSION = "2026-12-08.3";
+var APP_VERSION = "2026-12-08.4";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;
