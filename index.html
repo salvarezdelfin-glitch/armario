@@ -528,7 +528,8 @@ const activeTraits=()=>[...new Set((S.refs||[]).flatMap(r=>r.traits||[]))];
 /* ---------- estilo personal ---------- */
 function styOf(i){return i.style||(i.form===0?'deportivo':i.form===3?'elegante':'')}
 function profile(){
-  const st={},co={};
+  const st={},co={};const pairs={};
+  S.favs.forEach(f=>{const ids=(f.ids||[]).filter(Boolean);for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const k=[ids[i],ids[j]].sort().join('|');pairs[k]=(pairs[k]||0)+1}});
   const add=(i,w)=>{const y=styOf(i);if(y)st[y]=(st[y]||0)+w;if(i.cat!=='accesorio'&&i.cat!=='calzado')co[i.color]=(co[i.color]||0)+w};
   S.items.forEach(i=>add(i,1));
   S.favs.forEach(f=>f.ids.map(byId).filter(Boolean).forEach(i=>add(i,2)));
@@ -539,7 +540,7 @@ function profile(){
   toneSet.forEach(c=>{co[c]=(co[c]||0)+(S.vibe.tone?Math.max(1,S.items.length*.08):0)});
   const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
   const ts=top(st),tc=top(co);
-  return {styles:ts.map(x=>x[0]),colors:tc.slice(0,3).map(x=>x[0]),pal:tc.slice(0,6),st,co,tot:ts.reduce((a,b)=>a+b[1],0),toneSet,has:S.items.length>=4||S.vibe.styles.length>0};
+  return {pairs,styles:ts.map(x=>x[0]),colors:tc.slice(0,3).map(x=>x[0]),pal:tc.slice(0,6),st,co,tot:ts.reduce((a,b)=>a+b[1],0),toneSet,has:S.items.length>=4||S.vibe.styles.length>0};
 }
 function trends(o,ctl){
   const t=[];const main=[o.top,o.bottom,o.vest,o.outer].filter(Boolean);
@@ -576,6 +577,76 @@ function trendNowHtml(){
 
 /* ---------- generador ---------- */
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
+/* ---------- motor de estilo: armonía de color, siluetas, ocasión, fórmulas ---------- */
+const PAIR={'marino|beige':1.2,'marino|crema':1.2,'marino|camel':1.2,'marino|blanco':1,'marino|gris':.5,'negro|blanco':1,'negro|gris':.5,'negro|camel':.5,'negro|beige':.3,'negro|crema':.6,'negro|café':-1.6,'negro|taupe':.2,'negro|marino':-1.2,'blanco|camel':.9,'blanco|café':.6,'blanco|beige':.3,'blanco|denim':.8,'blanco|gris':.3,'denim|café':.7,'denim|camel':.7,'denim|negro':.3,'denim|beige':.4,'denim|gris':.2,'denim|marino':-.6,'gris|beige':.1,'gris|café':-.9,'gris|camel':-.2,'gris|taupe':-.5,'gris|marino':.4,'crema|café':.8,'crema|camel':.7,'taupe|crema':.6,'taupe|camel':.2,'café|camel':.3,'café|beige':.5,'oliva|crema':.9,'oliva|beige':.5,'oliva|negro':.6,'oliva|blanco':.6,'oliva|camel':.2,'oliva|café':.3,'oliva|denim':.5,'vino|gris':.7,'vino|beige':.5,'vino|negro':.6,'vino|crema':.5,'vino|marino':-.8,'vino|denim':.4,'rojo|negro':.6,'rojo|blanco':.6,'rojo|denim':.6,'rojo|gris':.3,'azul|beige':.6,'azul|blanco':.5,'azul|gris':.4,'verde|beige':.4,'verde|negro':.3,'rosa|gris':.5,'rosa|blanco':.4,'rosa|negro':.5,'rosa|denim':.5,'morado|gris':.4,'morado|negro':.4,'naranja|denim':.5,'naranja|marino':.6,'amarillo|gris':.3,'amarillo|marino':.5,'amarillo|denim':.4};
+const CLUM={};Object.entries(COL).forEach(([k,v])=>{const h=v[0];CLUM[k]=(0.299*parseInt(h.slice(1,3),16)+0.587*parseInt(h.slice(3,5),16)+0.114*parseInt(h.slice(5,7),16))/255});
+function pairScore(a,b){
+  if(a===b)return COL[a][1]==='n'?(a==='denim'?-.4:.4):.2;
+  const v=PAIR[a+'|'+b]??PAIR[b+'|'+a];if(v!==undefined)return v;
+  const na=COL[a][1]==='n',nb=COL[b][1]==='n';
+  if(na&&nb){const d=Math.abs(CLUM[a]-CLUM[b]);return d>.35?.7:d>.15?.1:-.5}
+  if(na||nb)return .3;
+  return -1.6;
+}
+function colorHarmony(o){
+  const t=o.top&&o.top.color,b=o.bottom&&o.bottom.color,u=o.outer&&o.outer.color,v=o.vest&&o.vest.color,s=o.shoe&&o.shoe.color;
+  let r=0;
+  if(t&&b)r+=pairScore(t,b);
+  if(u){if(t)r+=pairScore(u,t)*.6;if(b)r+=pairScore(u,b)*.6;if(v)r+=pairScore(u,v)*.8}
+  if(s){if(b)r+=pairScore(s,b)*.5;if(t)r+=pairScore(s,t)*.25;if(v)r+=pairScore(s,v)*.6}
+  return r;
+}
+function silhouette(o,ctl){
+  if(!o.top||!o.bottom)return 0;const t=o.top.fit,b=o.bottom.fit;
+  const street=[o.top,o.bottom].some(p=>styOf(p)==='street');
+  if(t===2&&b===2)return street?.2:-.9;
+  if((t===2&&b===0)||(t===0&&b===2))return 1.1;
+  if((t===1&&b===2)||(t===2&&b===1))return .7;
+  if(t===0&&b===0)return (ctl.occ==='deportivo'||ctl.occ==='noche')?.2:-.4;
+  return 0;
+}
+const OCC_BAD={
+  oficina:{p:7,s:['short','jogger','leggings','hoodie','topdep','tank','chanclas','running','sandalia','crop'],soft:{jeans:2.5,cargo:2.5,tenis:1}},
+  semi:{p:6,s:['short','jogger','leggings','topdep','tank','chanclas','running','sandalia']},
+  etiqueta:{p:9,soft:{polo:4,botas:3,overshirt:3},s:['short','jogger','leggings','hoodie','topdep','tank','chanclas','running','sandalia','tenis','cargo','jeans','crop','playera']},
+  noche:{p:5,s:['running','jogger','topdep','chanclas','leggings','sandalia','short']},
+  cita:{p:5,s:['running','jogger','topdep','chanclas','leggings','sandalia']},
+  deportivo:{p:8,s:['jeans','sandalia','pantalon','polo','sueter','blazer','zapato','mocasin','trench','abrigo','corbata','falda','vestido','tacones','camisa','botas','bailarinas','blusa']},
+  playa:{p:5,s:['jeans','jogger','running','abrigo','botas','blazer','trench','sueter','chamarra','pantalon','cardigan','zapato','tacones']},
+  viaje:{p:2.5,s:['tacones','zapato']}
+};
+function styleBonus(o,ctl){
+  let s=0;const main=[o.top,o.bottom,o.vest,o.outer,o.shoe].filter(Boolean);
+  const bad=OCC_BAD[ctl.occ];if(bad)main.forEach(p=>{if(bad.s.includes(p.sub))s-=bad.p;else if(bad.soft&&bad.soft[p.sub])s-=bad.soft[p.sub]});
+  if(o.bottom&&o.bottom.sub==='short'&&o.outer&&o.outer.warm>=2)s-=2;
+  if(o.shoe&&['sandalia','chanclas'].includes(o.shoe.sub)&&ctl.weather!=='calor')s-=2.5;
+  s+=colorHarmony(o)+silhouette(o,ctl);
+  if(o.outer&&ctl.weather!=='calor')s+=.5;
+  if(o.outer&&o.top&&['overshirt','cardigan','chamarra','bomber','blazer'].includes(o.outer.sub)&&['playera','tank','mangalarga','camisa','blusa','crop'].includes(o.top.sub))s+=.3;
+  if(o.outer&&o.outer.sub==='blazer'&&o.top&&['hoodie'].includes(o.top.sub))s-=1;
+  const P=S.prof;
+  if(P&&P.pairs){const ids=main.map(p=>p.id);for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const k=[ids[i],ids[j]].sort().join('|');if(P.pairs[k])s+=Math.min(P.pairs[k],3)*.5}}
+  return s;
+}
+function formulaOf(o,ctl){
+  const ps=[o.top,o.bottom,o.vest,o.outer,o.shoe].filter(Boolean);let best=null,bs=-1;
+  for(const f of FORMULAS){
+    if(!f.occ.includes(ctl.occ)||!f.wx.includes(ctl.weather))continue;
+    if(f.ref&&!activeTraits().includes(f.ref))continue;
+    let ok=true,n=0;
+    for(const sl of f.slots){const tone=sl.c?TONES[sl.c]:null;
+      const hit=ps.some(p=>sl.s.includes(p.sub)&&(!tone||tone.includes(p.color)));
+      if(hit)n++;else if(!sl.opt){ok=false;break}}
+    if(ok&&n>bs){best=f;bs=n}
+  }
+  return best;
+}
+const PAIRTXT={'marino|beige':'Marino y beige: una combinación clásica','marino|crema':'Marino y crema: limpio y elegante','marino|camel':'Marino y camel: contraste fino','negro|blanco':'Negro y blanco: contraste puro','blanco|camel':'Blanco y camel: luminoso y de moda','crema|café':'Crema y café: tonos de tierra que se llevan','oliva|crema':'Oliva y crema: neutro con carácter','vino|gris':'Vino y gris: sobrio con un toque de color','denim|café':'Mezclilla y café: casual con textura','blanco|denim':'Blanco y mezclilla: fresco','negro|camel':'Negro y camel: contraste cálido','vino|negro':'Vino y negro: profundo para la noche'};
+function pairNote(o){
+  const cs=[o.top,o.bottom,o.outer].filter(Boolean).map(p=>p.color);let best=null,bv=.85;
+  for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){const k=cs[i]+'|'+cs[j],k2=cs[j]+'|'+cs[i];const t=PAIRTXT[k]||PAIRTXT[k2];const v=PAIR[k]??PAIR[k2]??0;if(t&&v>=bv){bv=v;best=t}}
+  return best;
+}
 function score(o,ctl,jit){
   const {weather,occ}=ctl;const W=WX[weather];const ideal=OCC[occ].ideal;
   const main=[o.top,o.bottom,o.vest,o.outer,o.shoe].filter(Boolean);
@@ -590,12 +661,8 @@ function score(o,ctl,jit){
   const cols=[o.top,o.bottom,o.vest,o.outer].filter(Boolean).map(p=>p.color);
   const acc=[...new Set(cols.filter(c=>COL[c][1]==='a'))];
   const accN=cols.filter(c=>COL[c][1]==='a').length;
-  if(acc.length===0)s+=1.5;else if(acc.length===1)s+=1.5;else if(acc.length===2)s-=3;else s-=7;
+  if(acc.length===0)s+=1.2;else if(acc.length===1)s+=S.vibe.bold>=1?2.2:1.2;else if(acc.length===2)s-=3;else s-=7;
   if(accN>=3&&acc.length===1)s-=1;
-  if(cols.includes('negro')&&cols.includes('café'))s-=2;
-  if(cols.includes('negro')&&cols.includes('marino'))s-=1.5;
-  if(cols.includes('marino')&&(cols.includes('café')||cols.includes('beige')))s+=.7;
-  if(cols.includes('blanco')||cols.includes('beige'))s+=.3;
   if(o.top&&o.bottom&&o.top.color===o.bottom.color&&o.top.color==='denim'&&!activeTraits().includes('denim'))s-=1.5;
   if(o.shoe){if(o.shoe.color==='café'&&cols.includes('negro'))s-=1;if(o.shoe.color==='negro'&&cols.includes('café'))s-=1;if(o.shoe.color==='blanco'&&occ==='casual')s+=.5}
   const P=S.prof||(S.prof=profile());
@@ -619,6 +686,7 @@ function score(o,ctl,jit){
   main.forEach(p=>{const w=p.wears;if(!w||!w.length)s+=.3;else{const d=(Date.now()-new Date(w[w.length-1]+'T12:00:00').getTime())/864e5;if(d<3)s-=1.2;else if(d>14)s+=.3}});
   const trs=trends(o,ctl);s+=trs.length*.9+trs.filter(x=>REFTAGS.includes(x)).length*.8;
   if(occ==='noche'||occ==='cita')s+=cols.filter(c=>['negro','vino','marino'].includes(c)).length*.8;
+  s+=styleBonus(o,ctl);{const fm=formulaOf(o,ctl);if(fm)s+=3+(fm.ref?1:0)}
   return s+Math.random()*jit;
 }
 function pickAcc(ctl,items,forced){
@@ -635,10 +703,12 @@ function pickAcc(ctl,items,forced){
   if(forced&&!out.find(x=>x.id===forced.id))out=[forced,...out].slice(0,2);
   return out;
 }
-function why(o,ctl){
+function why(o,ctl,fm){
   const r=[];const cols=[o.top,o.bottom,o.vest,o.outer].filter(Boolean).map(p=>p.color);
   const acc=[...new Set(cols.filter(c=>COL[c][1]==='a'))];
-  if(acc.length===0)r.push('Paleta neutra: combina fácil y siempre se ve limpia.');
+  if(fm)r.push(fm.d);
+  const pn=pairNote(o);if(pn)r.push(pn+'.');
+  else if(acc.length===0)r.push('Paleta neutra: combina fácil y siempre se ve limpia.');
   else if(acc.length===1)r.push(`El ${acc[0]} es el protagonista y el resto lo acompaña.`);
   if(S.me.leg==='ancho'&&o.bottom&&o.bottom.fit===2)r.push('Pantalón ancho: cómodo para tus piernas de entrenamiento y con caída limpia.');
   if(o.outer){r.push(o.outer.warm===1?'Capa ligera que te quitas si sube la temperatura.':'La capa te cubre del frío sin perder estilo.')}
@@ -673,12 +743,23 @@ function generate(reroll){
     const s=score(o,ctl,reroll?2.5:1.2);
     if(!map.has(key)||map.get(key).s<s)map.set(key,{o,s,key});
   }
-  const all=[...map.values()].sort((a,b)=>b.s-a.s);
-  const out=[];const cores=new Set();
-  for(const c of all){const core=[c.o.top,c.o.bottom,c.o.vest].map(x=>x?x.id:'-').join('|');if(cores.has(core))continue;cores.add(core);out.push(c);if(out.length===6)break}
-  for(const c of all){if(out.length>=6)break;if(!out.includes(c))out.push(c)}
+  const all=[...map.values()].sort((a,b)=>b.s-a.s).slice(0,140);
+  all.forEach(c=>{c.f=formulaOf(c.o,ctl)});
+  const out=[];const idsOf=c=>[c.o.top,c.o.bottom,c.o.vest,c.o.outer,c.o.shoe].filter(Boolean).map(x=>x.id);
+  const top0=all.length?all[0].s:0;
+  while(out.length<6&&all.length){
+    let bi=-1,bv=-1e9;
+    all.forEach((c,i)=>{const mine=idsOf(c);let pen=0;
+      out.forEach(r=>{const o2=idsOf(r);mine.forEach(x=>{if(o2.includes(x))pen+=1.4});
+        if(r.o.bottom&&c.o.bottom&&r.o.bottom.id===c.o.bottom.id)pen+=1.2;
+        if(r.o.shoe&&c.o.shoe&&r.o.shoe.id===c.o.shoe.id)pen+=.8;
+        if(r.f&&c.f&&r.f.n===c.f.n)pen+=1.5});
+      const v=c.s-pen;if(v>bv){bv=v;bi=i}});
+    if(out.length>=3&&all[bi].s<top0-7)break;
+    out.push(all.splice(bi,1)[0]);
+  }
   if(!out.length&&reroll){S.seen=[];return generate(false)}
-  out.forEach(c=>{S.seen.push(c.key);c.acc=pickAcc(ctl,it,A&&A.cat==='accesorio'?A:null);c.why=why(c.o,ctl);c.tr=trends(c.o,ctl);c.alt=alts(c,ctl,it)});
+  out.forEach(c=>{S.seen.push(c.key);c.acc=pickAcc(ctl,it,A&&A.cat==='accesorio'?A:null);c.why=why(c.o,ctl,c.f);c.title=c.f?c.f.n:'';c.tr=trends(c.o,ctl);c.alt=alts(c,ctl,it)});
   S.results=out;return 'ok';
 }
 
@@ -1134,7 +1215,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.ta
 
 /* ---------- hojas ---------- */
 function openSheet(h){$('#sheet').innerHTML=h;$('#ov').classList.add('open');document.body.classList.add('sheet-open')}
-function closeSheet(){$('#ov').classList.remove('open');document.body.classList.remove('sheet-open')}
+function closeSheet(){$('#ov').classList.remove('open');document.body.classList.remove('sheet-open');if(window.__upd&&window.armUpd)setTimeout(()=>{if(!$('#ov').classList.contains('open'))armUpd(window.__upd)},350)}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
 function openPicker(){
   if(!S.items.length){openSheet(`<h2>Clóset vacío</h2><p style="color:var(--mute)">Agrega prendas para elegir una base.</p><button class="btn" onclick="closeSheet();go('closet')">Ir al clóset</button>`);return}
@@ -1193,13 +1274,14 @@ function openEdit(id,sub,pre){
   const i=id?byId(id):null;
   const sb=sub&&SUBS[sub]?sub:'playera';
   E=i?{...i,img:imgOf(i),mode:'cut',tol:2}:Object.assign({id:uid(),name:'',sub:sb,cat:SUBS[sb].cat,color:'negro',warm:SUBS[sb].w,form:SUBS[sb].f,style:'',fit:1,img:'',cut:false,price:'',wears:[],away:false,added:today(),mode:'cut',tol:2},pre||{});
-  E._new=!i;drawEdit();
+  E._new=!i;if(E._new)warmClip();drawEdit();
 }
 function drawEdit(){
   const acc=E.cat==='accesorio';
   const stt=E._busy?'Quitando el fondo…':E._msg?esc(E._msg):E.img?(E.cut?'Así se verá colgada en tu clóset.':'Foto original.'):'Toma una foto y la recorto para colgarla en tu clóset.';
   openSheet(`<h2>${E._new?'Nueva prenda':'Editar prenda'}</h2>
   <div class="prevbox">${cell(E,true)}<div class="stt">${stt}</div></div>
+  ${E._cands&&E._new?`<div class="hint" style="margin:10px 0 6px">¿Es otra cosa?</div><div class="chips">${E._cands.map(k=>`<button class="chip ${E.sub===k?'on':''}" onclick="pickSub('${k}')">${SUBS[k].s}</button>`).join('')}</div>`:''}
   <div class="row2"><button class="btn ghost sm" onclick="$('#cam').click()">Tomar foto</button><button class="btn ghost sm" onclick="$('#gal').click()">Elegir de galería</button>${E._new&&!E.img?'<button class="btn ghost sm" onclick="multi.click()">Varias a la vez</button>':''}${E.img?'<button class="btn ghost sm" style="flex:0 0 auto" onclick="E.img=\'\';E.cut=false;E._src=null;E._msg=\'\';drawEdit()">Quitar foto</button>':''}</div>
   <input type="file" accept="image/*" capture="environment" id="cam" hidden><input type="file" accept="image/*" id="gal" hidden><input type="file" accept="image/*" id="multi" multiple hidden>
   ${E._src?`<label class="f">Fondo</label><div class="chips"><button class="chip ${E.mode!=='orig'?'on':''}" onclick="setMode('cut')">Quitar fondo</button><button class="chip ${E.mode==='orig'?'on':''}" onclick="setMode('orig')">Foto original</button></div>
@@ -1295,7 +1377,7 @@ function processPhoto(){
     if(E.mode!=='orig'){try{res=cutout(E._src,E.tol||2)}catch(e){res=null}}
     if(res){E.img=res;E.cut=true;E._msg='';applyGuess()}
     else{E.img=encode(E._src,360);E.cut=false;E._msg=E.mode==='orig'?'':'No pude separar la prenda del fondo. Prueba con fondo liso y de otro color, o cambia el nivel de recorte.'}
-    E._busy=false;drawEdit();
+    E._busy=false;drawEdit();smartGuess();
   },40);
 }
 function saveItem(){
@@ -1335,12 +1417,13 @@ function applyGuess(){
 async function batchAdd(files){
   files=[...files];if(!files.length)return;let n=0,ok=0;
   for(const f of files){
-    n++;toast('Procesando '+n+' de '+files.length+'…');
+    n++;toast(n===1?'Procesando… la primera vez descarga el reconocimiento (unos 25 MB)':'Procesando '+n+' de '+files.length+'…');
     try{
       const im=await loadImg(f);const src=scaled(im,560);let res=null;SHAPE=null;
       try{res=cutout(src,2)}catch(e){res=null}
       let sub='playera',color='negro',cut=true;
-      if(res){sub=guessSub(SHAPE)||'playera';color=nearColor(SHAPE.rgb)}else{res=encode(src,360);cut=false}
+      if(res){sub=guessSub(SHAPE)||'playera';color=nearColor(SHAPE.rgb)}else{res=encode(src,360);cut=false;color=centerColor(src)}
+      try{const top=await clipClassify(cut?await onWhite(res):res);sub=top[0][0]}catch(e){}
       const it={id:uid(),name:'',sub,cat:SUBS[sub].cat,color,warm:SUBS[sub].w,form:SUBS[sub].f,style:'',fit:1,img:'',cut,price:'',wears:[],away:false,added:today()};
       if(idbPut(it.id,res)){IMG[it.id]=res}else{IMG[it.id]=res;it.img=res}
       S.items.push(it);ok++;
@@ -1349,6 +1432,56 @@ async function batchAdd(files){
   }
   save();S.results=[];S.prof=null;closeSheet();S.tab='closet';render();
   toast(ok?('Agregué '+ok+' prenda'+(ok>1?'s':'')+'. Toca una si quieres corregir su tipo o color'):'No pude abrir esas fotos');
+}
+/* ---------- reconocimiento de prendas con un modelo de imagen (MobileCLIP, corre en tu dispositivo) ---------- */
+let CLIPP=null,CLIPL=null;
+function clipLoad(){
+  if(CLIPP)return CLIPP;
+  CLIPP=(async()=>{
+    const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm');
+    CLIPL=await (await fetch('clip-labels.json')).json();
+    const proc=await T.AutoProcessor.from_pretrained('Xenova/mobileclip_s0');
+    const vm=await T.CLIPVisionModelWithProjection.from_pretrained('Xenova/mobileclip_s0',{dtype:'fp16',device:'wasm'});
+    return {T,proc,vm};
+  })().catch(e=>{CLIPP=null;throw e});
+  return CLIPP;
+}
+function warmClip(){try{if(navigator.connection&&navigator.connection.saveData)return;clipLoad().catch(()=>{})}catch(e){}}
+function onWhite(url){return new Promise(res=>{const im=new Image();im.onload=()=>{const s=224,c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,s,s);const k=Math.min(s/im.width,s/im.height)*.92,w=im.width*k,h=im.height*k;x.drawImage(im,(s-w)/2,(s-h)/2,w,h);res(c.toDataURL('image/jpeg',.92))};im.onerror=()=>res(url);im.src=url})}
+async function clipClassify(url){
+  const C=await clipLoad();
+  const img=await C.T.RawImage.fromURL(url);
+  const inp=await C.proc(img);const {image_embeds}=await C.vm(inp);
+  const e=image_embeds.data;let n=0;for(const v of e)n+=v*v;n=Math.sqrt(n)||1;
+  const cand=Object.entries(CLIPL).filter(([k])=>SUBS[k]&&(!SUBS[k].g||SUBS[k].g===GEN));
+  const sc=cand.map(([k,v])=>{let s=0;for(let i=0;i<v.length;i++)s+=v[i]*e[i];return [k,s/n*100]});
+  const mx=Math.max(...sc.map(x=>x[1]));const ex=sc.map(([k,s])=>[k,Math.exp(s-mx)]);const z=ex.reduce((a,b)=>a+b[1],0);
+  return ex.map(([k,v])=>[k,v/z]).sort((a,b)=>b[1]-a[1]).slice(0,4);
+}
+function centerColor(c){
+  try{const w=c.width,h=c.height,x0=Math.round(w*.3),y0=Math.round(h*.3),cw=Math.max(1,Math.round(w*.4)),ch=Math.max(1,Math.round(h*.4));
+    const d=c.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,cw,ch).data;const r=[],g=[],b=[];
+    for(let i=0;i<d.length;i+=16){r.push(d[i]);g.push(d[i+1]);b.push(d[i+2])}
+    const m=v=>{v.sort((p,q)=>p-q);return v[v.length>>1]};return nearColor([m(r),m(g),m(b)])}catch(e){return 'negro'}
+}
+function pickSub(k){cap();E._userSub=true;E.sub=k;E.cat=SUBS[k].cat;if(E._new){E.warm=SUBS[k].w;E.form=SUBS[k].f}E._msg='';drawEdit()}
+async function smartGuess(){
+  if(!E._new||E._userSub||!E.img)return;
+  const id=E.id,tk=E._tk=(E._tk||0)+1;
+  if(!E.cut&&E._src)E.color=centerColor(E._src);
+  E._msg='Reconociendo la prenda…';if($('#ov').classList.contains('open'))drawEdit();
+  try{
+    const url=E.cut?await onWhite(E.img):E.img;
+    const top=await clipClassify(url);
+    if(!E||E.id!==id||E._tk!==tk||E._userSub)return;
+    const sub=top[0][0];E.sub=sub;E.cat=SUBS[sub].cat;E.warm=SUBS[sub].w;E.form=SUBS[sub].f;
+    E._cands=top.map(x=>x[0]);
+    E._msg='Detecté: '+SUBS[sub].s.toLowerCase()+' '+E.color+'. Si no es, elige otra opción abajo.';
+  }catch(err){
+    if(E&&E.id===id&&E._tk===tk&&SHAPE===null&&!E.cut)E._msg='';
+    else if(E&&E.id===id&&E._tk===tk)E._msg=E._msg&&E._msg.indexOf('Detecté')===0?E._msg:'Elige el tipo de prenda abajo.';
+  }
+  if(E&&E.id===id&&$('#ov').classList.contains('open'))drawEdit();
 }
 function starter(){
   const PM=[['Playera blanca','playera','blanco',1,1],['Playera negra','playera','negro',1,1],['Camisa de lino','camisa','beige',1,2],['Camisa blanca','camisa','blanco',1,3],['Camisa azul marino','camisa','marino',2,2],['Polo','polo','azul',1,2],['Suéter gris','sueter','gris',3,2],['Suéter vino','sueter','vino',3,2],['Sudadera gris','hoodie','gris',2,1],
@@ -1371,23 +1504,25 @@ render();
 (async()=>{DB=await idbOpen();await idbAll();render();if(SESS)pullAll()})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
-var APP_VERSION = "2026-12-04.7";
+var APP_VERSION = "2026-12-08.2";
 if(/github\.io$/.test(location.hostname)){
-  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
-  let lastUpdateCheck=0;
+  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
+  let lastUpdateCheck=0;window.__upd=null;
+  window.armUpd=v=>location.replace(location.pathname+'?v='+encodeURIComponent(v));
+  const busy=()=>{const ae=document.activeElement;return (ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))||$('#ov').classList.contains('open')||$('#auth').classList.contains('open')};
   const checkForUpdate=()=>{
-    const now=Date.now();if(now-lastUpdateCheck<60000||!window.fetch)return;lastUpdateCheck=now;
+    const now=Date.now();if(now-lastUpdateCheck<30000||!window.fetch)return;lastUpdateCheck=now;
     fetch(location.pathname+'?_='+now,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
       const m=t.match(new RegExp('APP_'+'VERSION = "([^"]+)"'));if(!m||m[1]===APP_VERSION)return;
-      const ae=document.activeElement;
-      if((ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))||$('#ov').classList.contains('open')){lastUpdateCheck=0;return}
-      location.replace(location.pathname+'?v='+encodeURIComponent(m[1]));
+      if(busy()){if(!window.__upd)toast('Hay una versión nueva. Se instala al cerrar esto');window.__upd=m[1];return}
+      armUpd(m[1]);
     }).catch(()=>{});
   };
+  window.checkForUpdate=checkForUpdate;
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUpdate()});
-  setTimeout(checkForUpdate,1500);setInterval(checkForUpdate,10*60000);
+  window.addEventListener('focus',checkForUpdate);window.addEventListener('online',checkForUpdate);
+  setTimeout(checkForUpdate,1200);setInterval(checkForUpdate,5*60000);
 }
-
 </script>
 </body>
 </html>
