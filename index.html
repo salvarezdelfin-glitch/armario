@@ -329,8 +329,8 @@ const WARM_ACC=['','Para calor','Cualquier clima','Para frío'];
 const COL={negro:['#1a1a1a','n'],blanco:['#f5f5f0','n'],gris:['#9a9a9a','n'],beige:['#d8c3a5','n'],marino:['#1f2f54','n'],café:['#6b4a32','n'],denim:['#4f6f94','n'],
  rojo:['#c0392b','a'],vino:['#6d1f2f','a'],verde:['#2e7d4f','a'],oliva:['#6b6b2e','a'],azul:['#2f6fd0','a'],amarillo:['#e8c32a','a'],rosa:['#e89bb5','a'],morado:['#6f4ca8','a'],naranja:['#e07a2b','a'],
  camel:['#b98a54','n'],taupe:['#8b7d70','n'],crema:['#efe6d2','n']};
-const STY={street:'Street',minimal:'Minimal',clasico:'Clásico',elegante:'Elegante',deportivo:'Deportivo'};
-const STYD={street:'Oversize, sneakers, capas y actitud',minimal:'Líneas limpias y pocos colores',clasico:'Atemporal y bien hecho',elegante:'Sastrería y detalles finos',deportivo:'Cómodo, técnico, athleisure'};
+const STY={street:'Street',minimal:'Minimal',clasico:'Clásico',elegante:'Elegante',deportivo:'Deportivo',workwear:'Workwear',starboy:'Starboy',softboy:'Softboy'};
+const STYD={street:'Oversize, sneakers, capas y actitud',minimal:'Líneas limpias y pocos colores',clasico:'Atemporal y bien hecho',elegante:'Sastrería y detalles finos',deportivo:'Cómodo, técnico, athleisure',workwear:'Chamarras de trabajo, cargo, mezclilla, botas y tonos tierra',starboy:'Todo negro, piel, botas y un toque de rojo',softboy:'Colores suaves, punto, cárdigan y tenis blancos'};
 const TONES={neutros:['negro','blanco','gris','beige','crema'],tierra:['café','camel','taupe','beige','oliva','crema'],oscuros:['negro','marino','vino','gris'],color:['rojo','azul','verde','morado','naranja','amarillo','rosa']};
 const TONEN={neutros:'Neutros limpios',tierra:'Tonos tierra',oscuros:'Oscuros',color:'Con color'};
 const BOLDN=['Discreto','Equilibrado','Llamativo'];
@@ -615,8 +615,23 @@ const OCC_BAD={
   playa:{p:5,s:['jeans','jogger','running','abrigo','botas','blazer','trench','sueter','chamarra','pantalon','cardigan','zapato','tacones']},
   viaje:{p:2.5,s:['tacones','zapato']}
 };
+const STYAFF={
+ workwear:{subs:['cargo','jeans','overshirt','chamarra','botas','pantalon','camisa','chaleco'],cols:['café','camel','oliva','denim','beige','crema','taupe'],occ:['casual','viaje','semi']},
+ starboy:{subs:['chamarra','bomber','botas','jeans','playera','lentes','tank','hoodie'],cols:['negro','rojo','gris','vino'],leather:1,occ:['casual','noche','cita']},
+ softboy:{subs:['sueter','cardigan','camisa','polo','jeans','tenis','playera','mangalarga'],cols:['crema','beige','blanco','rosa','azul','gris','denim','taupe'],occ:['casual','cita','viaje','semi']}};
+function affBonus(o,ctl){
+  let s=0;const ys=(S.vibe.styles||[]).filter(y=>STYAFF[y]);if(!ys.length)return 0;
+  const ps=[o.top,o.bottom,o.outer,o.shoe].filter(Boolean);
+  ys.forEach(y=>{const A=STYAFF[y];let n=0;
+    ps.forEach(p=>{if(A.subs.includes(p.sub))n+=.45;if(A.cols.includes(p.color))n+=.4;if(A.leather&&/piel|cuero/i.test(p.name||''))n+=.9;if(styOf(p)===y)n+=.5});
+    if(y==='starboy'){const cs=ps.map(p=>p.color);const dark=cs.filter(c=>['negro','gris'].includes(c)).length;if(dark>=3)n+=1;if(cs.includes('rojo')&&dark>=2)n+=.8;if(o.shoe&&o.shoe.sub==='botas')n+=.7;if(o.outer&&['bomber','chamarra'].includes(o.outer.sub)&&o.outer.color==='negro')n+=.8}
+    if(y==='softboy'){if(o.top&&['sueter','cardigan'].includes(o.top.sub))n+=.8;if(o.outer&&o.outer.sub==='cardigan')n+=.9;if(o.shoe&&o.shoe.sub==='tenis'&&o.shoe.color==='blanco')n+=.6;if(o.top&&o.top.fit>=1&&o.bottom&&o.bottom.color==='denim')n+=.4;if(ps.some(p=>p.color==='negro'))n-=.8}
+    if(y==='workwear'){if(o.outer&&['chamarra','overshirt'].includes(o.outer.sub)&&['café','camel','oliva','denim','beige'].includes(o.outer.color))n+=.9;if(o.bottom&&['cargo','jeans'].includes(o.bottom.sub)&&o.bottom.fit>=1)n+=.6;if(o.shoe&&o.shoe.sub==='botas')n+=.8}
+    s+=Math.min(n,4.5)*(A.occ.includes(ctl.occ)?1:.5)});
+  return s;
+}
 function styleBonus(o,ctl){
-  let s=0;const main=[o.top,o.bottom,o.vest,o.outer,o.shoe].filter(Boolean);
+  let s=affBonus(o,ctl);const main=[o.top,o.bottom,o.vest,o.outer,o.shoe].filter(Boolean);
   const bad=OCC_BAD[ctl.occ];if(bad)main.forEach(p=>{if(bad.s.includes(p.sub))s-=bad.p;else if(bad.soft&&bad.soft[p.sub])s-=bad.soft[p.sub]});
   if(o.bottom&&o.bottom.sub==='short'&&o.outer&&o.outer.warm>=2)s-=2;
   if(o.shoe&&['sandalia','chanclas'].includes(o.shoe.sub)&&ctl.weather!=='calor')s-=2.5;
@@ -633,6 +648,7 @@ function formulaOf(o,ctl){
   for(const f of FORMULAS){
     if(!f.occ.includes(ctl.occ)||!f.wx.includes(ctl.weather))continue;
     if(f.ref&&!activeTraits().includes(f.ref))continue;
+    if(f.st&&!(S.vibe.styles||[]).includes(f.st))continue;
     let ok=true,n=0;
     for(const sl of f.slots){const tone=sl.c?TONES[sl.c]:null;
       const hit=ps.some(p=>sl.s.includes(p.sub)&&(!tone||tone.includes(p.color)));
@@ -777,6 +793,10 @@ function alts(c,ctl,items){
 
 /* ---------- fórmulas de outfit ---------- */
 const FORMULAS_ALL=[
+ {g:'h',st:'workwear',n:'Workwear de chamarra',d:'Chamarra de trabajo o mezclilla, playera lisa, pantalón cargo o jeans anchos y botas. Utilidad en tonos tierra.',occ:['casual','viaje'],wx:['templado','frio'],ref:null,slots:[{s:['chamarra','overshirt'],l:'Chamarra de trabajo (canvas, mezclilla o pana)'},{s:['playera','tank','camisa'],l:'Playera o camisa lisa'},{s:['cargo','jeans','pantalon'],l:'Cargo o jeans anchos'},{s:['botas','tenis'],l:'Botas o tenis'}]},
+ {g:'h',st:'workwear',n:'Cargo y botas',d:'Pantalón cargo, playera ajustada y botas: volumen abajo, silueta limpia arriba.',occ:['casual','noche'],wx:['templado','calor','frio'],slots:[{s:['cargo'],l:'Pantalón cargo'},{s:['playera','tank','hoodie'],l:'Playera o hoodie'},{s:['botas'],l:'Botas'},{s:['overshirt','chamarra','bomber'],l:'Capa ligera',opt:1}]},
+ {g:'h',st:'softboy',n:'Softboy',d:'Suéter o camisa en tono suave, jeans claros o pantalón crema y tenis blancos. Cálido y limpio.',occ:['casual','cita','viaje'],wx:['templado','frio'],slots:[{s:['sueter','camisa','polo','playera'],c:'neutros',l:'Suéter o camisa en tono suave'},{s:['jeans','pantalon'],l:'Jeans claros o pantalón crema'},{s:['tenis'],l:'Tenis blancos'},{s:['cardigan','overshirt','chamarra'],l:'Cárdigan o capa suave',opt:1},{s:['bolsa','lentes'],l:'Tote o lentes',opt:1}]},
+ {g:'h',st:'starboy',n:'Starboy',d:'Todo oscuro: chamarra de piel o bomber negra, playera, jeans y botas. Un detalle rojo o lentes y listo.',occ:['noche','casual','cita'],wx:['frio','templado'],slots:[{s:['chamarra','bomber'],c:'oscuros',l:'Chamarra de piel o bomber negra'},{s:['playera','tank'],l:'Playera negra o gris'},{s:['jeans','pantalon'],l:'Jeans o pantalón oscuro'},{s:['botas'],l:'Botas negras'},{s:['lentes','gorra'],l:'Lentes o gorra',opt:1}]},
  {n:'Total look tierra',d:'Marrón, camel y crema de pies a cabeza. La apuesta de la temporada.',occ:['casual','cita','oficina'],wx:['frio','templado'],slots:[{s:['sueter','hoodie','camisa','polo','mangalarga'],c:'tierra',l:'Suéter o camisa en tono tierra'},{s:['pantalon','jeans','cargo'],c:'tierra',l:'Pantalón en tono tierra'},{s:['botas','tenis','mocasin'],l:'Botines o tenis'},{s:['overshirt','chamarra','abrigo'],c:'tierra',l:'Capa tierra o crema',opt:1}]},
  {n:'Sastrería suave + sport',d:'Blazer relajado sobre playera, pantalón ancho y tenis limpios.',occ:['casual','cita','oficina','semi'],wx:['templado','frio'],slots:[{s:['blazer'],l:'Blazer'},{s:['playera','hoodie','polo','mangalarga'],l:'Playera lisa o hoodie'},{s:['pantalon','jogger','jeans'],l:'Pantalón ancho'},{s:['tenis'],l:'Tenis blancos'}]},
  {n:'Street oversize',d:'Volumen arriba, pantalón recto y tenis. Una gorra lo cierra.',occ:['casual','viaje'],wx:['templado','frio'],slots:[{s:['hoodie','playera','mangalarga'],l:'Hoodie o playera oversize'},{s:['jeans','cargo','jogger'],l:'Jeans, cargo o jogger'},{s:['tenis'],l:'Tenis'},{s:['gorra'],l:'Gorra',opt:1}]},
@@ -884,6 +904,13 @@ function shopHtml(){
 
 /* ---------- lo que te falta ---------- */
 const GAPS=[
+ {g:'h',sub:'sueter',color:'crema',fit:2,style:'softboy',name:'Suéter de punto crema',why:'La pieza softboy: punto suave y holgado sobre camisa o playera.',t:3},
+ {g:'h',sub:'cardigan',color:'beige',fit:2,style:'softboy',name:'Cárdigan beige',why:'Capa suave que va abierta sobre una playera blanca.',t:3},
+ {g:'h',sub:'cargo',color:'café',fit:2,style:'workwear',name:'Cargo café o canvas',why:'Pieza base del workwear: bolsas, corte amplio y tono tierra.',t:3},
+ {g:'h',sub:'chamarra',color:'camel',fit:2,style:'workwear',name:'Chamarra de trabajo camel (chore coat)',why:'La capa del workwear: canvas o pana, abierta sobre playera lisa.',t:3},
+ {g:'h',sub:'botas',color:'café',fit:1,style:'workwear',name:'Botas de trabajo café',why:'Cierran el look workwear con peso y textura.',t:3},
+ {g:'h',sub:'chamarra',color:'negro',fit:1,style:'starboy',name:'Chamarra de piel negra',why:'La pieza Starboy: piel negra sobre playera y jeans oscuros.',t:3},
+ {g:'h',sub:'lentes',color:'negro',fit:1,style:'starboy',name:'Lentes oscuros',why:'El remate Starboy: lentes negros con look oscuro.',t:2},
  {sub:'pantalon',color:'café',fit:2,style:'minimal',name:'Pantalón ancho chocolate',why:'El marrón reemplaza al negro y el corte ancho es la silueta de la temporada.',t:3},
  {sub:'blazer',color:'camel',fit:2,style:'elegante',name:'Blazer suelto camel',why:'Sastrería suave: se usa con playera o hoodie y sube cualquier look.',t:3},
  {sub:'overshirt',color:'oliva',fit:2,style:'street',name:'Overshirt oliva',why:'Capa fina que va abierta sobre una playera casi todo el año.',t:3},
@@ -1515,7 +1542,7 @@ render();
 (async()=>{DB=await idbOpen();await idbAll();render();if(SESS)pullAll()})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
-var APP_VERSION = "2026-12-08.4";
+var APP_VERSION = "2026-12-10.2";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;
