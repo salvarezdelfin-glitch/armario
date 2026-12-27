@@ -249,6 +249,23 @@ nav .in{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 .whochip.s-ok::before,.whochip.s-off::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:1px}
 .whochip.s-ok::before{background:#3fb27f}.whochip.s-off::before{background:#e8a23a}
 .detc{margin:12px 0;padding:14px 16px;border:1px solid rgba(128,128,128,.28);border-radius:14px;background:var(--surface2)}.detc .dl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.detc .dv{font-size:24px;margin:2px 0 4px}.detc .dm{font-size:14px;color:var(--mute)}.detc .dm b{color:inherit}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:96px 1fr 40px;align-items:center;gap:10px;font-size:13px}
+.bar span{font-weight:600}.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.bar i,.pbar{display:block;height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}
+.bar u,.pbar u{display:block;height:100%;background:var(--acc);border-radius:4px;transition:width .3s}
+.pbar{margin-top:12px}
+.lthumbs{display:flex;gap:8px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
+.lthumbs div{flex:0 0 64px;text-align:center}.lthumbs img{width:64px;height:84px;object-fit:cover;border-radius:8px;display:block}
+.lthumbs small{font-size:10.5px;color:var(--mute)}
+button:disabled{opacity:.5;cursor:default}
+.strip{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px;overflow:visible}
+.piece{flex:none;min-width:0}
+.piece .nm{overflow-wrap:anywhere}
+.accl{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700;padding:12px 16px 0}
+.best{display:table;margin-bottom:4px;background:var(--acc);color:var(--on-acc);border-radius:999px;padding:2px 8px;margin-right:6px;font-size:10px;letter-spacing:.1em}
+.search{margin:6px 0 4px}
+@media (min-width:700px){.strip{grid-template-columns:repeat(var(--n,4),minmax(0,150px));justify-content:start}}
 </style>
 </head>
 <body>
@@ -418,7 +435,7 @@ async function pullAll(){
     const r=await rpc('arm_get_data',{p_token:SESS.token});
     if(!r.ok){if(r.e==='sesion')sessLost();return}
     const cd=r.data;const newer=cd&&(cd._t||0)>(S.t||0);
-    if(newer){applyData(cd);S.prof=null;S.results=[];S.seen=[];try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){}render()}
+    if(newer){try{localStorage.setItem(KEY+'_prev',JSON.stringify(dataObj()))}catch(e){}applyData(cd);S.prof=null;S.results=[];S.seen=[];try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){}render()}
     await pullImgs();
     await syncUp(!cd||(S.t||0)>(cd._t||0));
   }catch(e){setSync('off')}
@@ -471,11 +488,11 @@ async function logout(){
   try{if(DB)DB.close();const q=indexedDB.deleteDatabase('armario_img');q.onsuccess=q.onerror=q.onblocked=()=>location.reload()}catch(e){location.reload()}
   setTimeout(()=>location.reload(),1500);
 }
-let S={me:MEDEF,items:[],favs:[],ctl:{weather:'templado',occ:'casual',anchor:null,rain:false},vibe:{styles:[],tone:'',bold:1},neg:{},hideGap:[],plan:{},pack:null,wx:null,refs:GEN==='m'?[]:[{id:'emiliano',n:'Emiliano Medina',traits:['totalook','denim','basico','mocasin','plomo','sastre','statement']}],results:[],seen:[],tab:'gen',msg:''};
-function applyData(r){try{if(!r)return;S.items=r.items||[];S.favs=r.favs||[];Object.assign(S.ctl,r.ctl||{});if(r.vibe)S.vibe=Object.assign(S.vibe,r.vibe);S.neg=r.neg||{};S.hideGap=r.hideGap||[];S.plan=r.plan||{};S.pack=r.pack||null;S.wx=r.wx||null;if(r.refs)S.refs=r.refs;if(r.me)S.me=Object.assign(S.me,r.me);S.t=r._t||0;S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)})}catch(e){}}
+let S={me:MEDEF,items:[],favs:[],ctl:{weather:'templado',occ:'casual',anchor:null,rain:false},vibe:{styles:[],tone:'',bold:1},neg:{},hideGap:[],plan:{},pack:null,wx:null,refs:GEN==='m'?[]:[{id:'emiliano',n:'Emiliano Medina',traits:['totalook','denim','basico','mocasin','plomo','sastre','statement']}],dna:null,results:[],seen:[],tab:'gen',msg:''};
+function applyData(r){try{if(!r)return;S.items=r.items||[];S.favs=r.favs||[];Object.assign(S.ctl,r.ctl||{});if(r.vibe)S.vibe=Object.assign(S.vibe,r.vibe);S.neg=r.neg||{};S.hideGap=r.hideGap||[];S.plan=r.plan||{};S.pack=r.pack||null;S.wx=r.wx||null;if(r.refs)S.refs=r.refs;if(r.me)S.me=Object.assign(S.me,r.me);if(r.dna)S.dna=r.dna;S.t=r._t||0;S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)})}catch(e){}}
 try{applyData(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
 S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)});
-function dataObj(){return {items:S.items,favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,wx:S.wx,refs:S.refs,me:S.me,_t:S.t||0}}
+function dataObj(){return {items:S.items,favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,wx:S.wx,refs:S.refs,me:S.me,dna:S.dna,_t:S.t||0}}
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){toast('Sin espacio guardando. Elimina alguna foto')}schedSync()}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2300)}
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -536,6 +553,7 @@ function profile(){
   S.favs.forEach(f=>f.ids.map(byId).filter(Boolean).forEach(i=>add(i,2)));
   const vw=Math.max(3,S.items.length*.5);
   S.vibe.styles.forEach(y=>{st[y]=(st[y]||0)+vw});
+  if(S.dna&&S.dna.styles){const w=Math.max(3,S.items.length*.6);Object.entries(S.dna.styles).forEach(([y,p])=>{st[y]=(st[y]||0)+p*w});Object.entries(S.dna.colors||{}).forEach(([c,n])=>{if(COL[c])co[c]=(co[c]||0)+n/Math.max(1,S.dna.n)*Math.max(2,S.items.length*.2)})}
   activeTraits().forEach(t=>{const y=TRAITSTYLE[t];if(y)st[y]=(st[y]||0)+Math.max(2,S.items.length*.3)*.6});
   const toneSet=S.vibe.tone?TONES[S.vibe.tone]:[];
   toneSet.forEach(c=>{co[c]=(co[c]||0)+(S.vibe.tone?Math.max(1,S.items.length*.08):0)});
@@ -684,6 +702,7 @@ function affBonus(o,ctl){
 }
 function styleBonus(o,ctl){
   let s=affBonus(o,ctl);const main=[o.top,o.bottom,o.vest,o.outer,o.shoe].filter(Boolean);
+  {const D=S.dna;if(D&&D.subs)main.forEach(p=>{const q=D.subs[p.sub];if(q)s+=q*.9})}
   const bad=OCC_BAD[ctl.occ];if(bad)main.forEach(p=>{if(bad.s.includes(p.sub))s-=bad.p;else if(bad.soft&&bad.soft[p.sub])s-=bad.soft[p.sub]});
   if(o.bottom&&o.bottom.sub==='short'&&o.outer&&o.outer.warm>=2)s-=2;
   if(o.shoe&&['sandalia','chanclas'].includes(o.shoe.sub)&&ctl.weather!=='calor')s-=2.5;
@@ -1227,27 +1246,30 @@ function cap(){const n=$('#nm');if(n)E.name=n.value.trim();const p=$('#pr');if(p
 function wearE(){cap();addWear(E);drawEdit()}
 
 /* ---------- vistas ---------- */
-function setCtl(k,v){S.ctl[k]=v;save();S.results=[];S.seen=[];S.msg='';render()}
+function autoGen(){if(S.items.length<3)return;try{S.msg=generate(false);S.showN=6;if(S.msg==='ok'&&S.ctl.anchor)occAlts();else S.occAlt=[]}catch(e){console.warn(e);S.results=[];S.msg=''}}
+function setCtl(k,v){S.ctl[k]=v;save();S.results=[];S.seen=[];S.msg='';if(S.tab==='gen')autoGen();render()}
 function setW(k){setCtl('weather',k)}function setO(k){setCtl('occ',k)}
 function piecesHtml(o){
   const list=[['top',o.top],['bottom',o.bottom],['vest',o.vest],['outer',o.outer],['shoe',o.shoe]].filter(x=>x[1]);
-  return `<div class="strip">${list.map(([r,p])=>`<div class="piece">${sw(p)}<div class="role">${ROLE[r]}</div><div class="nm">${esc(itemName(p))}</div></div>`).join('')}</div>`;
+  return `<div class="strip" style="--n:${list.length}">${list.map(([r,p])=>`<div class="piece">${sw(p)}<div class="role">${ROLE[r]}</div><div class="nm">${esc(itemName(p))}</div></div>`).join('')}</div>`;
 }
 function dnaHtml(P){
   const v=S.vibe;const hasVibe=v.styles.length>0;
   const vline=[hasVibe?v.styles.map(y=>STY[y]).join(' + '):'',hasVibe&&v.tone?TONEN[v.tone]:'',hasVibe?BOLDN[v.bold]:'',S.refs.length?'Referente: '+S.refs.map(r=>r.n).join(', '):''].filter(Boolean).join(' · ');
-  if(!(P.has&&P.styles.length))return `<div class="dna"><p class="lbl">Tu estilo</p><div style="max-width:42ch;margin-bottom:12px">Cuéntame cómo quieres verte y sube tus prendas. Así armo looks que se sientan tuyos y estén en tendencia.</div><button class="mini" onclick="openVibe()">Contar mi estilo</button></div>`;
+  if(!(P.has&&P.styles.length))return `<div class="dna"><p class="lbl">Tu estilo</p><div style="max-width:42ch;margin-bottom:12px">Cuéntame cómo quieres verte y sube tus prendas. Así armo looks que se sientan tuyos y estén en tendencia.</div><div class="row2" style="margin-top:0"><button class="mini" onclick="openVibe()">Contar mi estilo</button><button class="mini" onclick="openLearn()">Aprender de mis fotos</button></div></div>`;
   const tot=P.pal.reduce((a,b)=>a+b[1],0)||1;
   const names=P.styles.slice(0,2).map(y=>STY[y]);
   return `<div class="dna"><div class="top"><p class="lbl" style="flex:1;margin:0">Tu estilo</p><button class="mini" onclick="openVibe()">${hasVibe?'Editar':'Contar mi estilo'}</button></div>
   <div class="big" style="margin-top:12px">${names.map((n,i)=>i?`<em> + </em>${n}`:n).join('')}</div>
   ${vline?`<div class="vibeline">${esc(vline)}</div>`:''}
+  ${S.dna&&S.dna.n?`<div class="vibeline">Por tus ${S.dna.n} fotos: ${Object.entries(S.dna.styles).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,p])=>`${STY[k]||k} ${Math.round(p*100)}%`).join(' · ')}</div>`:''}
   <div class="pal">${P.pal.map(([c,w])=>`<span style="flex:${w/tot};background:${COL[c][0]}" title="${c}"></span>`).join('')}</div>
-  <div class="nt">Sale de lo que me dijiste, ${S.items.length} prendas y ${S.favs.length} looks guardados. Cada corazón y cada “no va conmigo” me afinan.</div></div>`;
+  <div class="nt">Sale de lo que me dijiste, ${S.items.length} prendas y ${S.favs.length} looks guardados. Cada corazón y cada “no va conmigo” me afinan.</div><div style="margin-top:12px"><button class="mini" onclick="openLearn()">${S.dna&&S.dna.n?'Sumar más fotos mías':'Aprender de mis fotos'}</button></div></div>`;
 }
 function genView(){
   const c=S.ctl;const A=c.anchor?byId(c.anchor):null;
   if(c.anchor&&!A)c.anchor=null;
+  if(!S.results.length&&!S.msg&&S.items.length>=3)autoGen();
   let h=dnaHtml(profile());
   h+=`<div class="sec"><p class="lbl">Clima</p><div class="seg">${Object.entries(WX).map(([k,v])=>`<button class="${k===c.weather?'on':''}" onclick="setW('${k}')"><b>${v.n}</b><small>${v.t}</small></button>`).join('')}</div>
   <button class="chip rain ${c.rain?'on':''}" onclick="setCtl('rain',!S.ctl.rain)">Está lloviendo</button> <button class="chip rain" onclick="useWeather()">Usar clima de mi ubicación</button>${wxLine()}</div>
@@ -1260,10 +1282,10 @@ function genView(){
   const SN=S.showN||6;
   S.results.slice(0,SN).forEach((r,i)=>{
     const fav=isFav(r);
-    h+=`<article class="look"><div class="lh"><span class="num">${String(i+1).padStart(2,'0')}</span><div class="t"><div class="k">${r.title?esc(r.title):'Look'}</div><div class="m">${OCC[c.occ].n} · ${WX[c.weather].n}</div></div>
+    h+=`<article class="look"><div class="lh"><span class="num">${String(i+1).padStart(2,'0')}</span><div class="t"><div class="k">${i===0?'<span class="best">Mejor opción</span>':''}${r.title?esc(r.title):'Look'}</div><div class="m">${OCC[c.occ].n} · ${WX[c.weather].n}</div></div>
     <button class="heart ${fav?'on':''}" aria-label="${fav?'Quitar de guardados':'Guardar look'}" onclick="toggleFav(${i})">${heartSvg(fav)}</button></div>
     ${piecesHtml(r.o)}<div class="why">${esc(r.why)}</div>
-    <div class="pills">${(r.tr||[]).map(t=>`<span class="pill">${esc(t)}</span>`).join('')}${(r.acc||[]).map(a=>`<span class="pill have">${esc(itemName(a))}</span>`).join('')}</div>
+    ${(r.tr||[]).length?`<div class="pills">${r.tr.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>`:''}${(r.acc||[]).length?`<div class="accl">Completa con</div><div class="pills" style="padding-top:6px">${r.acc.map(a=>`<span class="pill have">${esc(itemName(a))}</span>`).join('')}</div>`:''}
     ${(r.alt||[]).map(a=>`<div class="alt">Variante: cambia <b>${esc(itemName(a.from))}</b> por <b>${esc(itemName(a.to))}</b></div>`).join('')}<div class="acts"><button class="mini" onclick="wearLook('res',${i})">Me lo puse hoy</button><button class="mini" onclick="openPlan('res',${i})">Planear</button><button class="nope" onclick="dislike(${i})">No va conmigo</button></div></article>`;
   });
   if(S.results.length>SN)h+=`<div class="sec"><button class="btn ghost" onclick="moreLooks()">Ver más looks (${S.results.length-SN} más)</button></div>`;
@@ -1312,29 +1334,42 @@ function favsView(){
 }
 function delFav(i){S.favs.splice(i,1);S.prof=null;save();render()}
 function jump(id){const e=document.getElementById(id);e&&e.scrollIntoView({behavior:'smooth',block:'start'})}
-function closetView(){
-  let h=statsHtml();
-  if(!S.items.length)h+=`<div class="empty" style="padding-bottom:8px"><h2>Clóset vacío</h2>Cada tipo de prenda tiene su sección. Agrega la primera con el botón naranja: toma la foto y la cuelgo recortada en su percha. O carga básicos de ejemplo para probar.<br><button class="btn ghost sm" onclick="starter()">Cargar básicos de ejemplo</button></div>`;
-  h+=`<div class="filters">${vGroups().map(g=>`<button class="chip" onclick="jump('grp-${g.cat}')">${g.n} · ${S.items.filter(i=>i.cat===g.cat).length}</button>`).join('')}</div>`;
+function closetBody(){
+  const q=(S.q||'').trim().toLowerCase();
+  const ok=i=>!q||[itemName(i),i.color,SUBS[i.sub]?SUBS[i.sub].n:'',CATS[i.cat],i.style?STY[i.style]:''].join(' ').toLowerCase().includes(q);
+  let h='';
   vGroups().forEach(g=>{
     const subs=Object.entries(SUBS).filter(([k,v])=>v.cat===g.cat&&subOK(k,v));
-    h+=`<section class="grp" id="grp-${g.cat}"><h2 class="gh">${g.n}<span>${S.items.filter(i=>i.cat===g.cat).length}</span></h2>`;
+    const inG=S.items.filter(i=>i.cat===g.cat&&ok(i));
+    if(q&&!inG.length)return;
+    h+=`<section class="grp" id="grp-${g.cat}"><h2 class="gh">${g.n}<span>${inG.length}</span></h2>`;
     subs.forEach(([k,v])=>{
-      const l=S.items.filter(i=>i.sub===k);
+      const l=S.items.filter(i=>i.sub===k&&ok(i));
+      if(q&&!l.length)return;
       h+=`<div class="subs"><div class="sh"><b>${v.n}</b><span>${l.length}</span><button class="add" onclick="openEdit(null,'${k}')">+ Agregar</button></div>`;
       h+=l.length?`<div class="rowgrid">${l.map(i=>cell(i,false)).join('')}</div>`:`<button class="none" onclick="openEdit(null,'${k}')">Aún no tienes ${v.n.toLowerCase()}. Toca para agregar.</button>`;
       h+='</div>';
     });
     h+='</section>';
   });
+  if(q&&!h)h='<div class="empty">No encontré prendas con “'+esc(S.q)+'”.</div>';
   return h;
+}
+function closetSearch(v){S.q=v;const b=$('#cbody');if(b)b.innerHTML=closetBody()}
+function closetView(){
+  let h=statsHtml();
+  if(!S.items.length)h+=`<div class="empty" style="padding-bottom:8px"><h2>Clóset vacío</h2>Cada tipo de prenda tiene su sección. Agrega la primera con el botón naranja: toma la foto y la cuelgo recortada en su percha. O carga básicos de ejemplo para probar.<br><button class="btn ghost sm" onclick="starter()">Cargar básicos de ejemplo</button></div>`;
+  else h+=`<div class="search"><input type="text" id="q" placeholder="Buscar por nombre, color o tipo" value="${esc(S.q||'')}" oninput="closetSearch(this.value)" autocomplete="off"></div>`;
+  h+=`<div class="filters">${vGroups().map(g=>`<button class="chip" onclick="jump('grp-${g.cat}')">${g.n} · ${S.items.filter(i=>i.cat===g.cat).length}</button>`).join('')}</div>`;
+  return h+'<div id="cbody">'+closetBody()+'</div>';
 }
 const NAVL={gen:'Outfits',closet:'Clóset',ideas:'Ideas',favs:'Mis looks'};
 function render(){
   document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.tab;b.classList.toggle('on',t===S.tab);b.innerHTML=svg(t,1.5)+NAVL[t]});
   $('#date').textContent=new Date().toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'');
   $('#cnt').textContent=S.tab==='favs'?`${S.favs.length} guardados`:`${S.items.length} prendas`;
-  $('#main').innerHTML=S.tab==='gen'?genView():S.tab==='closet'?closetView():S.tab==='ideas'?ideasView():favsView();
+  try{$('#main').innerHTML=S.tab==='gen'?genView():S.tab==='closet'?closetView():S.tab==='ideas'?ideasView():favsView()}
+  catch(e){console.error(e);$('#main').innerHTML='<div class="empty"><h2>Algo salió mal</h2>No te preocupes: tu ropa está a salvo. Recarga la página para continuar.<button class="btn" onclick="location.reload()">Recargar</button></div>'}
 }
 function go(t){S.tab=t;render();window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
@@ -1640,6 +1675,101 @@ function detCard(){
   const k=E._det.sub;const al=(E._cands||[]).filter(x=>x!==k).slice(0,3);
   return `<div class="detc"><div class="dl">${E._analyzing?'Afinando con el reconocimiento…':E._det.src==='tú'?'Tu elección':'Detecté'}</div><div class="dv">${SUBS[k].s}</div><div class="dm">Categoría: <b>${CATS[SUBS[k].cat]}</b> · Color: <b>${esc(E.color)}</b></div>${al.length?`<div class="hint" style="margin:10px 0 6px">¿Es otra cosa?</div><div class="chips">${al.map(x=>`<button class="chip" onclick="pickSub('${x}')">${SUBS[x].s}</button>`).join('')}</div>`:''}</div>`;
 }
+/* ---------- aprender de tus fotos: estilos, prendas y colores que más usas ---------- */
+let CLIPS=null,CLIPW=null;
+async function learnLabels(){if(!CLIPS){CLIPS=await (await fetch('clip-styles.json')).json();CLIPW=await (await fetch('clip-worn.json')).json()}}
+async function clipEmbed(url,retry){
+  try{
+    const C=await clipLoad();const img=await C.T.RawImage.fromURL(url);
+    const inp=await C.proc(img);const {image_embeds}=await C.vm(inp);
+    const e=Float32Array.from(image_embeds.data);let n=0;for(const v of e)n+=v*v;n=Math.sqrt(n)||1;
+    return e.map(v=>v/n);
+  }catch(err){if(!retry&&CLIPDT==='fp16'){CLIPDT='fp32';CLIPP=null;return clipEmbed(url,true)}throw err}
+}
+function clipRank(e,L,ok){
+  const cand=Object.entries(L).filter(([k])=>ok(k));
+  const sc=cand.map(([k,v])=>{let s=0;for(let i=0;i<v.length;i++)s+=v[i]*e[i];return [k,s*100]});
+  const mx=Math.max(...sc.map(x=>x[1]));const ex=sc.map(([k,s])=>[k,Math.exp(s-mx)]);const z=ex.reduce((a,b)=>a+b[1],0);
+  return ex.map(([k,v])=>[k,v/z]).sort((a,b)=>b[1]-a[1]);
+}
+function cropURL(c,x0,y0,x1,y1){
+  const w=c.width,h=c.height;const sx=Math.round(w*x0),sy=Math.round(h*y0),sw=Math.max(8,Math.round(w*(x1-x0))),sh=Math.max(8,Math.round(h*(y1-y0)));
+  const k=224/Math.max(sw,sh);const o=document.createElement('canvas');o.width=o.height=224;const x=o.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,224,224);const dw=sw*k,dh=sh*k;x.drawImage(c,sx,sy,sw,sh,(224-dw)/2,(224-dh)/2,dw,dh);
+  return o.toDataURL('image/jpeg',.9);
+}
+function regionColor(c,x0,y0,x1,y1){
+  try{const w=c.width,h=c.height;const sx=Math.round(w*x0),sy=Math.round(h*y0),sw=Math.max(4,Math.round(w*(x1-x0))),sh=Math.max(4,Math.round(h*(y1-y0)));
+    const d=c.getContext('2d',{willReadFrequently:true}).getImageData(sx,sy,sw,sh).data;const px=[];
+    for(let i=0;i<d.length;i+=24){const r=d[i],g=d[i+1],b=d[i+2];
+      if(r>95&&g>40&&b>20&&r>g&&g>b&&r-g>12&&r-b>25&&Math.max(r,g,b)-Math.min(r,g,b)>15&&r<250)continue; /* piel */
+      px.push([r,g,b])}
+    return px.length>20?colorOfPixels(px,null):null}catch(e){return null}
+}
+async function analyzePhoto(file){
+  const im=await loadImg(file);const c=scaled(im,640);await learnLabels();
+  const grp=cats=>k=>SUBS[k]&&cats.includes(SUBS[k].cat)&&(!SUBS[k].g||SUBS[k].g===GEN);
+  const st=clipRank(await clipEmbed(cropURL(c,0,0,1,1)),CLIPS,()=>true);
+  const up=clipRank(await clipEmbed(cropURL(c,.15,.14,.85,.52)),CLIPW,grp(['top','capa']))[0];
+  const low=clipRank(await clipEmbed(cropURL(c,.2,.5,.8,.88)),CLIPW,grp(['bottom']))[0];
+  const feet=clipRank(await clipEmbed(cropURL(c,.1,.84,.9,1)),CLIPW,grp(['calzado']))[0];
+  return {thumb:encode(c,120),st:st.slice(0,3),up,low,feet,cu:regionColor(c,.3,.2,.7,.5),cl:regionColor(c,.3,.52,.7,.85)};
+}
+function learnAggregate(list){
+  const sty={},col={},sub={};
+  list.forEach(r=>{r.st.forEach(([k,p])=>sty[k]=(sty[k]||0)+p);
+    [[r.up,1],[r.low,1],[r.feet,.8]].forEach(([x,wt])=>{if(x&&x[1]>.3)sub[x[0]]=(sub[x[0]]||0)+wt});
+    [r.cu,r.cl].forEach(c=>{if(c)col[c]=(col[c]||0)+1})});
+  const tot=Object.values(sty).reduce((a,b)=>a+b,0)||1;Object.keys(sty).forEach(k=>sty[k]=+(sty[k]/tot).toFixed(3));
+  const mx=Math.max(1,...Object.values(sub));Object.keys(sub).forEach(k=>sub[k]=+(sub[k]/mx).toFixed(2));
+  return {n:list.length,styles:sty,colors:col,subs:sub,t:Date.now()};
+}
+let LRN={items:[],busy:false,total:0,done:0,err:''};
+function openLearn(){LRN={items:[],busy:false,total:0,done:0,err:''};drawLearn();warmClip()}
+function bars(o,n){return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,p])=>`<div class="bar"><span>${STY[k]||k}</span><i><u style="width:${Math.round(p*100)}%"></u></i><b>${Math.round(p*100)}%</b></div>`).join('')}
+function drawLearn(){
+  const agg=LRN.items.length?learnAggregate(LRN.items):null;const D=S.dna;
+  const pcs=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k])=>SUBS[k]?SUBS[k].s:k).join(', ');
+  openSheet(`<h2>Aprender de mis fotos</h2>
+  <p class="hint" style="margin-top:8px">Sube fotos tuyas con tus outfits; de cuerpo completo se lee mejor. Se analizan en tu dispositivo, las fotos no se guardan: solo guardo lo que aprendo (estilos, colores y prendas que repites).</p>
+  <input type="file" id="lfiles" accept="image/*" multiple hidden>
+  <div class="row2"><button class="btn ghost sm" ${LRN.busy?'disabled':''} onclick="$('#lfiles').click()">${LRN.busy?`Analizando ${LRN.done} de ${LRN.total}…`:LRN.items.length?'Agregar más fotos':'Elegir fotos'}</button></div>
+  ${LRN.busy?`<div class="pbar"><u style="width:${Math.round(LRN.done/Math.max(1,LRN.total)*100)}%"></u></div><div class="hint">La primera vez descarga el reconocimiento (unos 25 MB). Puede tardar un poco.</div>`:''}
+  ${LRN.err?`<div class="au-e">${esc(LRN.err)}</div>`:''}
+  ${agg?`<label class="f">Lo que veo en estas fotos</label><div class="bars">${bars(agg.styles,5)}</div>
+   <div class="hint" style="margin-top:10px">Colores que repites</div><div class="colors" style="margin-top:6px">${Object.entries(agg.colors).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([c])=>`<span class="dot" title="${c}" style="background:${COL[c][0]}"></span>`).join('')}</div>
+   <div class="hint" style="margin-top:10px">Prendas que más aparecen: ${esc(pcs(agg.subs))}.</div>
+   <div class="lthumbs">${LRN.items.map(r=>`<div><img src="${r.thumb}" alt=""><small>${STY[r.st[0][0]]}</small></div>`).join('')}</div>
+   <div style="height:12px"></div><button class="btn" onclick="learnApply()" ${LRN.busy?'disabled':''}>Guardar lo aprendido</button>`
+  :D?`<label class="f">Lo que ya aprendí (${D.n} fotos)</label><div class="bars">${bars(D.styles,5)}</div><div class="hint" style="margin-top:10px">Prendas que más repites: ${esc(pcs(D.subs))}.</div><div style="height:10px"></div><button class="btn danger sm" onclick="learnReset()">Borrar lo aprendido</button>`:''}
+  <div style="height:10px"></div><button class="btn ghost" onclick="closeSheet()">Cerrar</button>`);
+  $('#lfiles').onchange=e=>{const f=[...e.target.files];e.target.value='';learnRun(f)};
+}
+async function learnRun(files){
+  files=files.filter(f=>/^image\//.test(f.type)||!f.type);if(!files.length)return;
+  LRN.busy=true;LRN.total+=files.length;LRN.err='';drawLearn();let fail=0;
+  for(const f of files){
+    try{LRN.items.push(await analyzePhoto(f))}catch(e){fail++;console.warn(e)}
+    LRN.done++;drawLearn();await sleep(20);
+  }
+  LRN.busy=false;if(fail)LRN.err=fail===files.length?'No pude analizar esas fotos. Revisa tu conexión (la primera vez descarga el modelo) e intenta otra vez.':`No pude leer ${fail} foto${fail>1?'s':''}.`;
+  drawLearn();
+}
+function learnApply(){
+  const a=learnAggregate(LRN.items);const o=S.dna;
+  if(o&&o.n){const N=o.n+a.n;const mix=(x,y)=>{const r={};new Set([...Object.keys(x||{}),...Object.keys(y||{})]).forEach(k=>r[k]=+(((x&&x[k]||0)*o.n+(y&&y[k]||0)*a.n)/N).toFixed(3));return r};
+    const cs={...(o.colors||{})};Object.entries(a.colors).forEach(([k,v])=>cs[k]=(cs[k]||0)+v);
+    S.dna={n:N,styles:mix(o.styles,a.styles),colors:cs,subs:mix(o.subs,a.subs),t:Date.now()}}
+  else S.dna=a;
+  const ranked=Object.entries(S.dna.styles).sort((x,y)=>y[1]-x[1]);
+  S.vibe.styles=ranked.filter(([k,p],i)=>i<2&&p>=.14).map(x=>x[0]);
+  const tot=Object.values(S.dna.colors).reduce((x,y)=>x+y,0)||1;
+  const share=ks=>ks.reduce((x,k)=>x+(S.dna.colors[k]||0),0)/tot;
+  const best=Object.keys(TONES).map(k=>[k,share(TONES[k])]).sort((x,y)=>y[1]-x[1])[0];
+  if(best&&best[1]>=.55)S.vibe.tone=best[0];
+  S.prof=null;S.results=[];S.seen=[];save();closeSheet();render();toast('Aprendí de '+a.n+' foto'+(a.n>1?'s':'')+': ahora tus looks se parecen más a ti');
+}
+function learnReset(){S.dna=null;S.prof=null;S.results=[];save();closeSheet();render();toast('Listo, borré lo aprendido')}
 function starter(){
   const PM=[['Playera blanca','playera','blanco',1,1],['Playera negra','playera','negro',1,1],['Camisa de lino','camisa','beige',1,2],['Camisa blanca','camisa','blanco',1,3],['Camisa azul marino','camisa','marino',2,2],['Polo','polo','azul',1,2],['Suéter gris','sueter','gris',3,2],['Suéter vino','sueter','vino',3,2],['Sudadera gris','hoodie','gris',2,1],
   ['Jeans oscuros','jeans','denim',2,1],['Jeans negros','jeans','negro',2,1],['Chinos beige','pantalon','beige',2,2],['Pantalón de vestir gris','pantalon','gris',2,3],['Shorts','short','beige',1,0],['Joggers','jogger','gris',2,0],
@@ -1661,7 +1791,7 @@ render();
 (async()=>{DB=await idbOpen();await idbAll();render();if(SESS)pullAll()})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
-var APP_VERSION = "2026-12-27.1";
+var APP_VERSION = "2026-12-27.2";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;

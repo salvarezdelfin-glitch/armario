@@ -1,7 +1,7 @@
 /* Armario: funciona sin internet. La página siempre intenta la red primero (para actualizarse) y cae al caché si no hay. */
-const V = 'armario-v3';
+const V = 'armario-v4';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png','./clip-labels.json'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png','./clip-labels.json','./clip-styles.json','./clip-worn.json'])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
