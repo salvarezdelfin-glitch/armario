@@ -280,12 +280,36 @@ button:disabled{opacity:.5;cursor:default}
 .ogrid button{border:0;background:none;padding:0;color:var(--mute);cursor:pointer;text-align:left}
 .ogrid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;display:block}
 .obig{display:block;max-width:100%;max-height:46vh;margin:8px auto 14px;border-radius:14px}
-.figure{display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0}
-.figure .frow{display:flex;gap:6px;justify-content:center;width:100%}
-.figure .tile{width:34%;max-width:160px;aspect-ratio:1}
-.figure .leg .tile{aspect-ratio:3/4}
-.figure .foot .tile{width:30%;aspect-ratio:4/3}
-.fnames{font-size:12px;color:var(--mute);text-align:center;margin-top:4px}
+.manwrap{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 6px}
+.man{position:relative;width:min(64%,230px);aspect-ratio:200/440}
+.man svg{width:100%;height:100%;display:block}.man .body{fill:var(--surface2)}
+.man img{position:absolute;object-fit:contain;object-position:center top;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.mout{width:28%;max-width:110px;text-align:center}.mout .tile{width:100%;aspect-ratio:3/4}.mout small{font-size:11px;color:var(--mute)}
+.fnames{font-size:12px;color:var(--mute);text-align:center;margin-bottom:8px}
+.chero{background:linear-gradient(135deg,var(--acc),#ff8a3d);color:#111;border-radius:22px;padding:18px;margin:8px 0 14px}
+.cnum{display:flex;gap:26px;align-items:flex-end;margin-bottom:14px}.cnum b{display:block;font-family:var(--ff-d);font-size:44px;line-height:1}.cnum span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.chero .pal{display:flex;height:14px;border-radius:999px;overflow:hidden;border:2px solid #111}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.cats button{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:10px 6px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cats button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--surface))}
+.cats .ci{height:52px;width:100%;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--acc)}
+.cats .ci img,.cats .ci .flat{max-height:52px;max-width:70%;object-fit:contain}.cats .ci .phcard{height:52px;width:44px;background-size:cover;border-radius:8px}
+.cats b{font-size:12px}.cats small{font-size:11px;color:var(--mute)}
+.cdots{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.ggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gc{background:none;border:0;padding:0;text-align:left;color:var(--ink);cursor:pointer;min-width:0;animation:rise .4s both}
+.gc.away{opacity:.45}
+.gimg{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;border-radius:18px;padding:12px;background:radial-gradient(110% 80% at 50% 20%,color-mix(in srgb,var(--c) 34%,var(--surface)),var(--surface2));border:1px solid var(--line);overflow:hidden;transition:transform .15s}
+.gc:active .gimg{transform:scale(.97)}
+.gimg .cutimg{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 10px rgba(0,0,0,.32))}
+.gimg .flat{width:74%;filter:drop-shadow(0 8px 8px rgba(0,0,0,.28))}
+.gimg .phcard{position:absolute;inset:0;background-size:cover;background-position:center}
+.gimg em{position:absolute;font-style:normal;font-size:10px;font-weight:700;border-radius:999px;padding:4px 8px}
+.gimg .qt{top:8px;right:8px;background:var(--ink);color:var(--bg)}
+.gimg .new{bottom:8px;left:8px;background:var(--acc);color:#111;text-transform:uppercase;letter-spacing:.05em}
+.gc b{display:block;font-size:14px;margin-top:8px;line-height:1.2}
+.gc small{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mute);margin-top:2px}.gc small i{width:9px;height:9px;border-radius:50%;border:1px solid var(--line)}
+@media(min-width:700px){.ggrid{grid-template-columns:repeat(4,minmax(0,1fr))}.cats{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .wrow{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.2)}
 .wrow .wt{width:64px;flex:0 0 64px}.wrow .wt .flat{width:64px;height:64px}
 .wrow .wb{flex:1;display:flex;flex-direction:column;gap:6px}
@@ -801,7 +825,7 @@ function score(o,ctl,jit){
   main.forEach(p=>{const w=p.wears;if(!w||!w.length)s+=.3;else{const d=(Date.now()-new Date(w[w.length-1]+'T12:00:00').getTime())/864e5;if(d<3)s-=1.2;else if(d>14)s+=.3}});
   const trs=trends(o,ctl);s+=trs.length*.9+trs.filter(x=>REFTAGS.includes(x)).length*.8;
   if(occ==='noche'||occ==='cita')s+=cols.filter(c=>['negro','vino','marino'].includes(c)).length*.8;
-  s+=bodyBonus(o)+tuneBonus(o,ctl);
+  s+=bodyBonus(o)+tuneBonus(o,ctl)+patBonus(o);
   s+=styleBonus(o,ctl);{const fm=formulaOf(o,ctl);if(fm)s+=3+(fm.ref?1:0)}
   return s+Math.random()*jit;
 }
@@ -950,7 +974,7 @@ function heroHtml(){
   const r=S.results[0],c=S.ctl;
   const head=(t,m,heart)=>`<div class="lh"><div class="t"><div class="k"><span class="best">Look de hoy</span>${esc(t)}</div><div class="m">${m}</div></div>${heart}</div>`;
   const meta=`${OCC[c.occ].n} · ${WX[c.weather].n}`;
-  if(r){const fav=isFav(r);return `<article class="look hero">${head(r.title||'Con tu ropa',meta,`<button class="heart ${fav?'on':''}" aria-label="Guardar look" onclick="toggleFav(0)">${heartSvg(fav)}</button>`)}${figureHtml(r.o)}<div class="why">${esc(r.why)}</div><div class="acts"><button class="mini" onclick="wearLook('res',0)">Me lo puse hoy</button><button class="mini" onclick="openSwap(0)">Cambiar pieza</button><button class="mini" onclick="shareLook(0)">Compartir</button><button class="nope" onclick="openWhyNot(0)">No va conmigo</button></div></article>`}
+  if(r){const fav=isFav(r);return `<article class="look hero">${head(r.title||'Con tu ropa',meta,`<button class="heart ${fav?'on':''}" aria-label="Guardar look" onclick="toggleFav(0)">${heartSvg(fav)}</button>`)}${manHtml(r.o)}<div class="why">${esc(r.why)}</div><div class="acts"><button class="mini" onclick="wearLook('res',0)">Me lo puse hoy</button><button class="mini" onclick="openSwap(0)">Cambiar pieza</button><button class="mini" onclick="shareLook(0)">Compartir</button><button class="nope" onclick="openWhyNot(0)">No va conmigo</button></div></article>`}
   const b=shopLooks()[0];
   return b?`<article class="look hero">${head(b.title,meta+' · con piezas por comprar','')}${buyPieces(b.o)}<div class="why">${esc(b.why)}</div></article>`:'';
 }
@@ -1124,10 +1148,6 @@ async function shareLook(i){
     g.fillStyle='#fff';g.font='32px sans-serif';g.fillText(itemName(p).slice(0,26),x+20,y+320)}
   c.toBlob(b=>b&&shareFile('mi-look.png','image/png',b),'image/png');
 }
-function figureHtml(o){
-  const t=[o.outer,o.top||o.vest].filter(Boolean);
-  return `<div class="figure"><div class="frow">${t.map(sw).join('')}</div>${o.bottom?`<div class="frow leg">${sw(o.bottom)}</div>`:''}${o.shoe?`<div class="frow foot">${sw(o.shoe)}</div>`:''}<div class="fnames">${[o.outer,o.top||o.vest,o.bottom,o.shoe].filter(Boolean).map(p=>esc(itemName(p))).join(' · ')}</div></div>`;
-}
 function fixOutfit(id,k,v){
   const r=S.outfits.find(x=>x.id===id);if(!r)return;if(k==='cu'||k==='cl')r[k]=v||null;else r[k]=v?[v,1]:null;
   S.dna=learnAggregate(S.outfits);S.prof=null;S.results=[];S.shopKey='';save();render();openOutfit(id);
@@ -1144,6 +1164,109 @@ async function splitPhoto(f){
     const files=await Promise.all(parts.map((c,n)=>new Promise(ok=>c.toBlob(b=>ok(new File([b],'p'+n+'.jpg',{type:'image/jpeg'})),'image/jpeg',.9))));
     batchAdd(files);
   }catch(e){SPLIT=null;toast('No pude separar esa foto')}
+}
+/* ---------- estampados ---------- */
+const PATN={rayas:'Rayas',cuadros:'Cuadros',estampado:'Estampado'};
+function patternOf(a,fg,w,x0,y0,x1,y1){
+  const st=Math.max(2,Math.round((x1-x0)/110));const lab=i=>rgb2lab(a[i*4],a[i*4+1],a[i*4+2]);
+  const diff=(p,q)=>Math.hypot((p[0]-q[0])*.8,p[1]-q[1],p[2]-q[2]);
+  let nh=0,eh=0,nv=0,ev=0;
+  for(let y=y0+st;y<y1-st*2;y+=st)for(let x=x0+st;x<x1-st*2;x+=st){
+    const i=y*w+x;if(!fg[i])continue;const p=lab(i),r=i+st,d=i+st*w;
+    if(fg[r]&&fg[r+st]){nh++;if(diff(p,lab(r))>17)eh++}
+    if(fg[d]&&fg[d+st*w]){nv++;if(diff(p,lab(d))>17)ev++}
+  }
+  if(nh<60||nv<60)return '';const h=eh/nh,v=ev/nv,hi=Math.max(h,v),lo=Math.min(h,v);
+  if(hi<.1)return '';
+  if(hi>lo*2.4)return 'rayas';
+  return lo>.11?'cuadros':'estampado';
+}
+const canPat=sub=>SUBS[sub]&&['top','bottom','capa','vestido'].includes(SUBS[sub].cat);
+function patBonus(o){
+  const l=[o.top,o.bottom,o.vest,o.outer].filter(Boolean),p=l.filter(x=>x.pat);
+  if(p.length>1)return -3*(p.length-1);
+  if(p.length===1&&l.some(x=>x!==p[0]&&COL[x.color][1]==='a'&&x.color!==p[0].color))return -1;
+  return p.length?.6:0;
+}
+/* ---------- recorte: fondo con varios tonos y borde suave ---------- */
+function bgCenters(bs,med){
+  let cs=[med,bs[0]||med,bs[bs.length-1]||med].map(c=>c.slice());const d=(p,c)=>(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;let cnt=[0,0,0];
+  for(let it=0;it<6;it++){const s=cs.map(()=>[0,0,0,0]);bs.forEach(p=>{let b=0;for(let k=1;k<3;k++)if(d(p,cs[k])<d(p,cs[b]))b=k;s[b][0]+=p[0];s[b][1]+=p[1];s[b][2]+=p[2];s[b][3]++});
+    cnt=s.map(x=>x[3]);cs=s.map((x,k)=>x[3]?[x[0]/x[3],x[1]/x[3],x[2]/x[3]]:cs[k])}
+  return [med].concat(cs.filter((c,k)=>cnt[k]>=bs.length*.18&&d(c,med)<95*95));
+}
+/* cierra huecos angostos: rayas claras sobre fondo claro que el relleno se comió */
+function closeBg(isBg,w,h){
+  const r=Math.max(3,Math.round(Math.max(w,h)/75)),N=w*h;
+  const pass=(src,val)=>{const t=new Uint8Array(N),o=new Uint8Array(N);
+    for(let y=0;y<h;y++){let last=-1e9;for(let x=0;x<w;x++){if(src[y*w+x]===val)last=x;if(x-last<=r)t[y*w+x]=1}last=1e9;for(let x=w-1;x>=0;x--){if(src[y*w+x]===val)last=x;if(last-x<=r)t[y*w+x]=1}}
+    for(let x=0;x<w;x++){let last=-1e9;for(let y=0;y<h;y++){if(t[y*w+x])last=y;if(y-last<=r)o[y*w+x]=1}last=1e9;for(let y=h-1;y>=0;y--){if(t[y*w+x])last=y;if(last-y<=r)o[y*w+x]=1}}
+    return o};
+  const fg=new Uint8Array(N);for(let i=0;i<N;i++)fg[i]=isBg[i]?0:1;
+  const grown=pass(fg,1),inv=new Uint8Array(N);for(let i=0;i<N;i++)inv[i]=grown[i]?0:1;
+  const eaten=pass(inv,1);for(let i=0;i<N;i++)if(isBg[i]&&!eaten[i])isBg[i]=0;
+}
+function openMask(fg,w,h){
+  const er=new Uint8Array(w*h),out=new Uint8Array(w*h);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;er[i]=fg[i]&&fg[i-1]&&fg[i+1]&&fg[i-w]&&fg[i+w]?1:0}
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;out[i]=fg[i]&&(er[i]||er[i-1]||er[i+1]||er[i-w]||er[i+w]||er[i-w-1]||er[i-w+1]||er[i+w-1]||er[i+w+1])?1:0}
+  return out;
+}
+/* ---------- maniquí ---------- */
+function manHtml(o){
+  const hex=p=>COL[p.color][0],wide=hasB('Hombros anchos')?8:0,leg=hasB('Piernas anchas')?4:0;
+  const defs=[];const fill=p=>{if(!p.pat)return hex(p);const id='p'+p.id.replace(/\W/g,'')+defs.length,c=lum(hex(p))>.55?'rgba(0,0,0,.32)':'rgba(255,255,255,.34)';
+    defs.push(`<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${hex(p)}"/>${p.pat==='estampado'?`<circle cx="3" cy="3" r="2" fill="${c}"/><circle cx="8" cy="8" r="1.4" fill="${c}"/>`:`<rect width="3" height="10" fill="${c}"/>${p.pat==='cuadros'?`<rect width="10" height="3" fill="${c}"/>`:''}`}</pattern>`);return `url(#${id})`};
+  const photo=p=>p&&p.cut&&imgOf(p);const imgs=[];const put=(p,x,y,W,H,z)=>imgs.push(`<img src="${imgOf(p)}" alt="${esc(itemName(p))}" style="left:${x/2}%;top:${y/4.4}%;width:${W/2}%;height:${H/4.4}%;z-index:${z}">`);
+  const top=o.top||null,bot=o.bottom||null,v=o.vest||null,out=o.outer||null,sh=o.shoe||null;
+  const L=60-wide,R=140+wide;let s=`<g class="body"><ellipse cx="100" cy="38" rx="22" ry="27"/><rect x="91" y="60" width="18" height="18"/><path d="M${L} 92Q100 70 ${R} 92L${R+16} 206L${R+4} 209L${R-12} 122L126 190L130 216H70L74 190L${L+12} 122L${L-4} 209L${L-16} 206Z"/><path d="M${70-leg} 214H${130+leg}L${122+leg} 392H108L100 254L92 392H${78-leg}Z"/><path d="M${78-leg} 390h16v22h-24zM${106} 390h16l${8+leg} 22h-24z"/></g>`;
+  if(bot){if(photo(bot))put(bot,52-leg,196,96+leg*2,bot.sub==='short'?100:204,1);
+    else{const short=['short','falda'].includes(bot.sub),w=bot.fit===2?8:bot.fit===0?-3:2,y=short?290:392;
+      s+=bot.sub==='falda'?`<path fill="${fill(bot)}" d="M72 196H128L146 300H54Z"/>`:`<path fill="${fill(bot)}" d="M${70-leg} 196H${130+leg}L${122+leg+w} ${y}H${104}L100 250L96 ${y}H${78-leg-w}Z"/>`}}
+  if(v){if(photo(v))put(v,46,82,108,240,2);else s+=`<path fill="${fill(v)}" d="M${L+10} 84Q100 96 ${R-10} 84L126 180L150 330H50L74 180Z"/>`}
+  if(top&&!v){const short=['playera','polo','tank','topdep','crop'].includes(top.sub);
+    if(photo(top))put(top,36-wide,70,128+wide*2,146,3);
+    else{const sl=top.sub==='tank'||top.sub==='topdep'?'':short?`L${R+9} 146L${R-6} 150`:`L${R+16} 204L${R+3} 207L${R-10} 130`,sr=top.sub==='tank'||top.sub==='topdep'?'':short?`L${L+6} 150L${L-9} 146`:`L${L+10} 130L${L-3} 207L${L-16} 204`;
+      s+=`<path fill="${fill(top)}" d="M${L} 90Q80 80 89 78Q100 92 111 78Q120 80 ${R} 90${sl}L127 ${top.sub==='crop'?170:214}H73${sr}Z"/>`}}
+  let side='';
+  if(out){if(photo(out))side=`<div class="mout">${sw(out)}<small>Capa: ${esc(itemName(out))}</small></div>`;
+    else{const long=['abrigo','trench'].includes(out.sub)?300:218;s+=`<path fill="${fill(out)}" stroke="rgba(127,127,127,.5)" d="M${L-2} 89L88 78L86 ${long}H${68}L${L+12} 130L${L-4} 208L${L-18} 204ZM${R+2} 89L112 78L114 ${long}H132L${R-12} 130L${R+4} 208L${R+18} 204Z"/>`}}
+  if(sh){if(photo(sh))put(sh,48-leg,380,104+leg*2,54,4);
+    else s+=`<path fill="${fill(sh)}" stroke="rgba(127,127,127,.6)" d="M${70-leg} ${sh.sub==='botas'?380:396}h24v${sh.sub==='botas'?38:22}H${58-leg}q0-12 ${12}-16zM106 ${sh.sub==='botas'?380:396}h24v10q14 4 ${12+leg} 12H106Z"/>`}
+  return `<div class="manwrap"><div class="man"><svg viewBox="0 0 200 440" aria-hidden="true"><defs>${defs.join('')}</defs>${s}</svg>${imgs.join('')}</div>${side}</div><div class="fnames">${[out,top||v,bot,sh].filter(Boolean).map(p=>esc(itemName(p))).join(' · ')}</div>`;
+}
+function openMan(i){const r=S.results[i];if(!r)return;openSheet(`<h2>${esc(r.title||'Tu look')}</h2>${manHtml(r.o)}<button class="btn ghost" style="margin-top:12px" onclick="closeSheet()">Cerrar</button>`)}
+/* ---------- clóset de boutique ---------- */
+function looksCount(){const t=S.items.filter(i=>i.cat==='top').length,b=S.items.filter(i=>i.cat==='bottom').length,v=S.items.filter(i=>i.cat==='vestido').length,s=S.items.filter(i=>i.cat==='calzado').length;return (t*b+v)*Math.max(1,s)}
+function card(i){
+  const hex=COL[i.color][0],n=(i.wears||[]).length;
+  return `<button class="gc${i.away?' away':''}" onclick="openEdit('${i.id}')" aria-label="Editar ${esc(itemName(i))}"><span class="gimg" style="--c:${hex}">${garm(i)}${i.qty>1?`<em class="qt">×${i.qty}</em>`:''}${!n?'<em class="new">Sin estrenar</em>':''}</span><b>${esc(itemName(i))}</b><small><i style="background:${hex}"></i>${i.color}${i.pat?' · '+PATN[i.pat].toLowerCase():''}${n?` · ${n} uso${n>1?'s':''}`:''}${i.away?' · lavandería':''}</small></button>`;
+}
+function closetBody(){
+  const q=(S.q||'').trim().toLowerCase();
+  const ok=i=>(!S.fcat||i.cat===S.fcat)&&(!S.fcol||i.color===S.fcol)&&(!q||[itemName(i),i.color,SUBS[i.sub]?SUBS[i.sub].n:'',CATS[i.cat],i.style?STY[i.style]:'',i.pat?PATN[i.pat]:''].join(' ').toLowerCase().includes(q));
+  let h='';
+  vGroups().forEach(g=>{const l=S.items.filter(i=>i.cat===g.cat&&ok(i));if(!l.length)return;
+    h+=`<section class="grp"><h2 class="gh">${g.n}<span>${l.length}</span></h2><div class="ggrid">${l.map(card).join('')}</div></section>`});
+  if(!h&&S.items.length)h=`<div class="empty"><h2>Nada por aquí</h2>No hay prendas con ese filtro.<button class="btn sm ghost" onclick="closetReset()">Ver todo</button></div>`;
+  if(!q&&!S.fcol){
+    const miss=Object.entries(SUBS).filter(([k,v])=>(!S.fcat||v.cat===S.fcat)&&subOK(k,v)&&!S.items.some(i=>i.sub===k));
+    if(miss.length)h+=`<section class="grp"><p class="lbl">Agregar lo que falta</p><div class="chips">${miss.map(([k,v])=>`<button class="chip" onclick="openEdit(null,'${k}')">+ ${v.s}</button>`).join('')}</div></section>`;
+  }
+  return h;
+}
+function closetSearch(v){S.q=v;const b=$('#cbody');if(b)b.innerHTML=closetBody()}
+function closetReset(){S.q='';S.fcat='';S.fcol='';render()}
+function closetFilter(k,v){S[k]=S[k]===v?'':v;render()}
+function closetView(){
+  if(!S.items.length)return `<div class="empty" style="padding-bottom:8px"><h2>Clóset vacío</h2>Agrega la primera prenda con el botón naranja: toma la foto y la recorto. O carga básicos de ejemplo para probar.<br><button class="btn ghost sm" onclick="starter()">Cargar básicos de ejemplo</button></div>`+'<div id="cbody">'+closetBody()+'</div>';
+  const cols={};S.items.forEach(i=>cols[i.color]=(cols[i.color]||0)+1);const C=Object.entries(cols).sort((a,b)=>b[1]-a[1]);
+  const tot=S.items.reduce((a,i)=>a+(i.qty||1),0),n=looksCount();
+  let h=`<div class="chero"><div class="cnum"><div><b>${tot}</b><span>prendas</span></div><div><b>${n}</b><span>combinaciones posibles</span></div></div><div class="pal">${C.map(([c,k])=>`<span style="flex:${k};background:${COL[c][0]}" title="${c}"></span>`).join('')}</div></div>`;
+  h+=`<div class="cats"><button class="${!S.fcat?'on':''}" onclick="closetFilter('fcat','')"><span class="ci">✦</span><b>Todo</b><small>${S.items.length}</small></button>${vGroups().map(g=>{const l=S.items.filter(i=>i.cat===g.cat);const p=l.find(i=>imgOf(i))||l[0];return `<button class="${S.fcat===g.cat?'on':''}" onclick="closetFilter('fcat','${g.cat}')"><span class="ci">${p?garm(p):flat({cat:g.cat,color:'gris'})}</span><b>${g.n}</b><small>${l.length}</small></button>`}).join('')}</div>`;
+  h+=`<div class="search"><input type="text" id="q" placeholder="Buscar por nombre, color o tipo" value="${esc(S.q||'')}" oninput="closetSearch(this.value)" autocomplete="off"></div>`;
+  h+=`<div class="cdots">${C.map(([c])=>`<button class="dot ${S.fcol===c?'on':''}" title="${c}" aria-label="Filtrar ${c}" style="background:${COL[c][0]}" onclick="closetFilter('fcol','${c}')"></button>`).join('')}</div>`;
+  return h+'<div id="cbody">'+closetBody()+'</div>'+statsHtml();
 }
 const LAYERS=['sueter','cardigan','chaleco','hoodie'];
 const BASEUP=['playera','camisa','polo','mangalarga','tank','blusa','crop'];
@@ -1633,7 +1756,7 @@ function genView(){
     <button class="heart ${fav?'on':''}" aria-label="${fav?'Quitar de guardados':'Guardar look'}" onclick="toggleFav(${i})">${heartSvg(fav)}</button></div>
     ${piecesHtml(r.o)}<div class="why">${esc(r.why)}</div>
     ${(r.tr||[]).length?`<div class="pills">${r.tr.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>`:''}${(r.acc||[]).length?`<div class="accl">Completa con</div><div class="pills" style="padding-top:6px">${r.acc.map(a=>`<span class="pill have">${esc(itemName(a))}</span>`).join('')}</div>`:''}
-    ${(r.alt||[]).map(a=>`<div class="alt">Variante: cambia <b>${esc(itemName(a.from))}</b> por <b>${esc(itemName(a.to))}</b></div>`).join('')}<div class="acts"><button class="mini" onclick="wearLook('res',${i})">Me lo puse hoy</button><button class="mini" onclick="openPlan('res',${i})">Planear</button><button class="mini" onclick="openSwap(${i})">Cambiar pieza</button><button class="mini" onclick="shareLook(${i})">Compartir</button><button class="nope" onclick="openWhyNot(${i})">No va conmigo</button></div></article>`;
+    ${(r.alt||[]).map(a=>`<div class="alt">Variante: cambia <b>${esc(itemName(a.from))}</b> por <b>${esc(itemName(a.to))}</b></div>`).join('')}<div class="acts"><button class="mini" onclick="wearLook('res',${i})">Me lo puse hoy</button><button class="mini" onclick="openPlan('res',${i})">Planear</button><button class="mini" onclick="openSwap(${i})">Cambiar pieza</button><button class="mini" onclick="openMan(${i})">Verlo puesto</button><button class="mini" onclick="shareLook(${i})">Compartir</button><button class="nope" onclick="openWhyNot(${i})">No va conmigo</button></div></article>`;
   });
   if(S.results.length>SN)h+=`<div class="sec"><button class="btn ghost" onclick="moreLooks()">Ver más looks (${S.results.length-SN} más)</button></div>`;
   if(S.occAlt&&S.occAlt.length&&A)h+=`<div class="sec"><p class="lbl">${esc(itemName(A))} en otras ocasiones</p>${S.occAlt.map(({occ,r})=>`<article class="look"><div class="lh"><div class="t"><div class="k">${esc(OCC[occ].n)}</div><div class="m">${r.title?esc(r.title):'Look'}</div></div></div>${piecesHtml(r.o)}<div class="why">${esc(r.why)}</div><div class="acts"><button class="mini" onclick="setO('${occ}');doGen(false)">Ver más de ${esc(OCC[occ].n)}</button></div></article>`).join('')}</div>`;
@@ -1657,7 +1780,6 @@ function occAlts(){
 }
 function moreLooks(){S.showN=(S.showN||6)+6;render()}
 function doGen(re){S.msg=generate(re);if(!re)S.showN=6;if(S.msg==='ok'&&S.ctl.anchor&&!re)occAlts();else if(!S.ctl.anchor)S.occAlt=[];render();if(S.msg==='ok'){setTimeout(()=>{const e=document.querySelector('.look');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},60)}}
-function dislike(i){const r=S.results[i];[r.o.top,r.o.bottom,r.o.vest,r.o.outer].filter(Boolean).forEach(p=>{S.neg[p.id]=(S.neg[p.id]||0)+1});save();toast('Anotado: te muestro menos de esto');doGen(true)}
 function favKey(r){return [r.o.top,r.o.bottom,r.o.vest,r.o.outer,r.o.shoe].map(x=>x?x.id:'-').join('|')}
 function isFav(r){return S.favs.some(f=>f.key===favKey(r))}
 function toggleFav(i){const r=S.results[i];const k=favKey(r);const ix=S.favs.findIndex(f=>f.key===k);
@@ -1704,35 +1826,6 @@ function favsView(){
 }
 function delFav(i){S.favs.splice(i,1);S.prof=null;save();render()}
 function jump(id){const e=document.getElementById(id);e&&e.scrollIntoView({behavior:'smooth',block:'start'})}
-function closetBody(){
-  const q=(S.q||'').trim().toLowerCase();
-  const ok=i=>!q||[itemName(i),i.color,SUBS[i.sub]?SUBS[i.sub].n:'',CATS[i.cat],i.style?STY[i.style]:''].join(' ').toLowerCase().includes(q);
-  let h='';
-  vGroups().forEach(g=>{
-    const subs=Object.entries(SUBS).filter(([k,v])=>v.cat===g.cat&&subOK(k,v));
-    const inG=S.items.filter(i=>i.cat===g.cat&&ok(i));
-    if(q&&!inG.length)return;
-    h+=`<section class="grp" id="grp-${g.cat}"><h2 class="gh">${g.n}<span>${inG.length}</span></h2>`;
-    subs.forEach(([k,v])=>{
-      const l=S.items.filter(i=>i.sub===k&&ok(i));
-      if(q&&!l.length)return;
-      h+=`<div class="subs"><div class="sh"><b>${v.n}</b><span>${l.length}</span><button class="add" onclick="openEdit(null,'${k}')">+ Agregar</button></div>`;
-      h+=l.length?`<div class="rowgrid">${l.map(i=>cell(i,false)).join('')}</div>`:`<button class="none" onclick="openEdit(null,'${k}')">Aún no tienes ${v.n.toLowerCase()}. Toca para agregar.</button>`;
-      h+='</div>';
-    });
-    h+='</section>';
-  });
-  if(q&&!h)h='<div class="empty">No encontré prendas con “'+esc(S.q)+'”.</div>';
-  return h;
-}
-function closetSearch(v){S.q=v;const b=$('#cbody');if(b)b.innerHTML=closetBody()}
-function closetView(){
-  let h=statsHtml();
-  if(!S.items.length)h+=`<div class="empty" style="padding-bottom:8px"><h2>Clóset vacío</h2>Cada tipo de prenda tiene su sección. Agrega la primera con el botón naranja: toma la foto y la cuelgo recortada en su percha. O carga básicos de ejemplo para probar.<br><button class="btn ghost sm" onclick="starter()">Cargar básicos de ejemplo</button></div>`;
-  else h+=`<div class="search"><input type="text" id="q" placeholder="Buscar por nombre, color o tipo" value="${esc(S.q||'')}" oninput="closetSearch(this.value)" autocomplete="off"></div>`;
-  h+=`<div class="filters">${vGroups().map(g=>`<button class="chip" onclick="jump('grp-${g.cat}')">${g.n} · ${S.items.filter(i=>i.cat===g.cat).length}</button>`).join('')}</div>`;
-  return h+'<div id="cbody">'+closetBody()+'</div>';
-}
 const NAVL={gen:'Outfits',closet:'Clóset',ideas:'Ideas',favs:'Mis looks'};
 function render(){
   document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.tab;b.classList.toggle('on',t===S.tab);b.innerHTML=svg(t,1.5)+NAVL[t]});
@@ -1820,6 +1913,7 @@ function drawEdit(){
   <label class="f">Tipo de prenda</label><select id="cat">${vGroups().map(g=>`<optgroup label="${g.n}">${Object.entries(SUBS).filter(([k,v])=>v.cat===g.cat&&(subOK(k,v)||k===E.sub)).map(([k,v])=>`<option value="${k}" ${E.sub===k?'selected':''}>${v.n}</option>`).join('')}</optgroup>`).join('')}</select>
   <label class="f">Nombre</label><input type="text" id="nm" value="${esc(E.name)}" placeholder="Ej. Camisa de lino, jeans rectos">
   <label class="f">Color · ${esc(E.color)}</label><div class="colors">${Object.entries(COL).map(([k,v])=>`<button class="dot ${E.color===k?'on':''}" title="${k}" aria-label="${k}" style="background:${v[0]}" onclick="cap();E.color='${k}';E._userColor=1;drawEdit()"></button>`).join('')}</div>
+  ${canPat(E.sub)?`<label class="f">Estampado${E.pat?'':' · liso'}</label>${segS(Object.entries(PATN),E.pat,'pat')}`:''}
   <label class="f">${acc?'Clima':'Qué tan abrigadora es'}</label>${seg([1,2,3].map(n=>[n,(acc?WARM_ACC:WARM)[n]]),E.warm,'warm')}
   <label class="f">Formalidad</label>${seg(FORM.map((l,n)=>[n,l]),E.form,'form')}
   <label class="f">Estilo (tu vibe con esta prenda)</label>${segS(Object.entries(STY),E.style,'style')}
@@ -1861,7 +1955,7 @@ function cutout(src,level){
   const bg=[med(0),med(1),med(2)];
   let wbg=null;{const bmx=Math.max(...bg),bmn=Math.min(...bg);if(bmx>140&&(bmx-bmn)/bmx<.16){const m=(bg[0]+bg[1]+bg[2])/3;wbg=bg.map(v=>Math.max(.8,Math.min(1.25,m/Math.max(v,1))))}}
   const tol=[20,32,48][level-1]||32;
-  const dBg=o=>{const dr=a[o]-bg[0],dg=a[o+1]-bg[1],db=a[o+2]-bg[2];return Math.sqrt((2*dr*dr+4*dg*dg+3*db*db)/9)};
+  const BG=bgCenters(bs,bg);const dBg=o=>{let m=1e9;for(const c of BG){const dr=a[o]-c[0],dg=a[o+1]-c[1],db=a[o+2]-c[2],d=2*dr*dr+4*dg*dg+3*db*db;if(d<m)m=d}return Math.sqrt(m/9)};
   const dPx=(o,p)=>{const dr=a[o]-a[p],dg=a[o+1]-a[p+1],db=a[o+2]-a[p+2];return Math.sqrt((2*dr*dr+4*dg*dg+3*db*db)/9)};
   const N=w*h;const isBg=new Uint8Array(N);const stack=new Int32Array(N);let sp=0;
   const seed=(x,y)=>{const i=y*w+x;if(!isBg[i]&&dBg(i*4)<tol){isBg[i]=1;stack[sp++]=i}};
@@ -1872,6 +1966,7 @@ function cutout(src,level){
     for(let k=0;k<4;k++){const j=nb[k];if(j<0||isBg[j])continue;const bd=dBg(j*4);
       if(bd<tol||(bd<tol*2&&dPx(j*4,i*4)<tol*.3)){isBg[j]=1;stack[sp++]=j}}
   }
+  closeBg(isBg,w,h);
   // quedarse con la mayor región de prenda
   const lab=new Int32Array(N);let best=0,bestId=0,id=0;const sizes=[0];
   for(let s=0;s<N;s++){if(isBg[s]||lab[s])continue;id++;let cnt=0;sp=0;stack[sp++]=s;lab[s]=id;
@@ -1888,13 +1983,13 @@ function cutout(src,level){
     for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const sx=a0-m+x,sy=b0-m+y,o=(y*c.width+x)*4,i=sy*w+sx;const own=sx>=0&&sy>=0&&sx<w&&sy<h&&lab[i]===k;for(let q=0;q<3;q++)t.data[o+q]=own?a[i*4+q]:bg[q];t.data[o+3]=255}
     g.putImageData(t,0,0);SPLIT.push(c)}return null}
   const frac=keepN/N;if(frac<.08||frac>.93)return null;
-  const fg=new Uint8Array(N);for(let i=0;i<N;i++)fg[i]=keep[lab[i]]?1:0;
+  let fg=new Uint8Array(N);for(let i=0;i<N;i++)fg[i]=keep[lab[i]]?1:0;fg=openMask(fg,w,h);
   // borde suave: quita 1px del contorno y deja otro semi transparente
   const edge=new Uint8Array(N);
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(fg[i]&&(!fg[i-1]||!fg[i+1]||!fg[i-w]||!fg[i+w]))edge[i]=1}
   let x0=w,y0=h,x1=0,y1=0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let al=0;
-    if(fg[i]){al=255;if(edge[i])al=0;else if(edge[i-1]||edge[i+1]||edge[i-w]||edge[i+w])al=170}
+    if(fg[i]){al=255;if(edge[i]){let k=0;for(const j of [i-w-1,i-w,i-w+1,i-1,i+1,i+w-1,i+w,i+w+1])k+=fg[j];al=Math.round(Math.max(0,k-3)*40)}}
     a[i*4+3]=al;if(al){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
   if(x1<=x0||y1<=y0)return null;
   {const bw=x1-x0+1,bh=y1-y0+1;let area=0;const rs=[],gs=[],bs2=[],px=[];
@@ -1902,7 +1997,7 @@ function cutout(src,level){
    const rowW=r=>{const y=y0+Math.min(bh-1,Math.floor(r*bh));let c=0;for(let x=x0;x<=x1;x++)if(fg[y*w+x])c++;return c/bw};
    let gap=0,tot=0;for(let y=y0+Math.floor(bh*.7);y<=y1;y++)for(let x=x0+Math.floor(bw*.4);x<=x0+Math.floor(bw*.6);x++){tot++;if(!fg[y*w+x])gap++}
    const med=v=>{v.sort((p,q)=>p-q);return v.length?v[v.length>>1]:128};
-   SHAPE={asp:bw/bh,fill:area/(bw*bh),top:rowW(.12),mid:rowW(.5),bot:rowW(.9),gap:tot?gap/tot:0,rgb:[med(rs),med(gs),med(bs2)],color:colorOfPixels(px,wbg)}}
+   SHAPE={asp:bw/bh,fill:area/(bw*bh),top:rowW(.12),mid:rowW(.5),bot:rowW(.9),gap:tot?gap/tot:0,pat:patternOf(a,fg,w,x0,y0,x1,y1),rgb:[med(rs),med(gs),med(bs2)],color:colorOfPixels(px,wbg)}}
   const full=document.createElement('canvas');full.width=w;full.height=h;full.getContext('2d').putImageData(d,0,0);
   const pad=Math.round(Math.max(x1-x0,y1-y0)*.05);
   const cx=Math.max(0,x0-pad),cy=Math.max(0,y0-pad),cw=Math.min(w,x1+pad)-cx,ch=Math.min(h,y1+pad)-cy;
@@ -1973,7 +2068,7 @@ function applyGuess(){
   if(!E._new||E._userSub||!SHAPE)return;
   const sub=guessSub(SHAPE);if(!sub)return;
   E.sub=sub;E.cat=SUBS[sub].cat;E.warm=SUBS[sub].w;E.form=SUBS[sub].f;if(!E._userColor)E.color=SHAPE.color||nearColor(SHAPE.rgb);
-  E._det={sub,src:'forma'};E._msg='';
+  E.pat=canPat(sub)?SHAPE.pat||'':'';E._det={sub,src:'forma'};E._msg='';
 }
 async function batchAdd(files){
   files=[...files];if(!files.length)return;let n=0,ok=0;
@@ -1984,8 +2079,8 @@ async function batchAdd(files){
       try{res=cutout(src,2)}catch(e){res=null}
       let sub='playera',color='negro',cut=true;
       if(res){sub=guessSub(SHAPE)||'playera';color=SHAPE.color||nearColor(SHAPE.rgb)}else{res=encode(src,360);cut=false;color=centerColor(src)}
-      try{const top=await clipClassify(cut?await onWhite(res):res);sub=top[0][0]}catch(e){}
-      const it={id:uid(),name:'',sub,cat:SUBS[sub].cat,color,warm:SUBS[sub].w,form:SUBS[sub].f,style:'',fit:1,img:'',cut,price:'',wears:[],away:false,added:today()};
+      const pat=cut&&SHAPE?SHAPE.pat||'':'';try{const top=await clipClassify(cut?await onWhite(res):res);sub=top[0][0]}catch(e){}
+      const it={id:uid(),name:'',sub,cat:SUBS[sub].cat,color,warm:SUBS[sub].w,form:SUBS[sub].f,style:'',fit:1,img:'',cut,price:'',wears:[],away:false,added:today(),pat:canPat(sub)?pat:''};
       if(idbPut(it.id,res)){IMG[it.id]=res}else{IMG[it.id]=res;it.img=res}
       S.items.push(it);ok++;
       await sleep(30);
@@ -2165,7 +2260,7 @@ render();
 (async()=>{DB=await idbOpen();await idbAll();render();if(SESS)pullAll()})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
-var APP_VERSION = "2026-12-31.3";
+var APP_VERSION = "2026-12-31.4";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;
