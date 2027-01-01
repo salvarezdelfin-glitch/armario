@@ -30,8 +30,8 @@ async function pullImgs(){
   const seen=ivSeen(),info=k=>{const [id,b]=k.split('~'),it=byId(id);return it?{it,b:b==='b',v:b?it.back:it.iv}:null};
   const need=r.ids.filter(k=>{const x=info(k);if(!x||(x.b&&!x.it.back))return false;const has=x.b?IMG[k]:imgOf(x.it);return !has||(x.v&&seen[k]!==x.v)});
   const up=getUp();let inl=false;
-  for(let k=0;k<need.length;k+=6){
-    const g=await rpc('arm_get_imgs',{p_token:SESS.token,p_ids:need.slice(k,k+6)});if(!g.ok)break;
+  for(let k=0;k<need.length;k+=3){
+    const g=await rpc('arm_get_imgs',{p_token:SESS.token,p_ids:need.slice(k,k+3)});if(!g.ok)break;
     for(const id in g.imgs){const v=g.imgs[id];IMG[id]=v;const x=info(id);if(!idbPut(id,v)){if(x&&!x.b){x.it.img=v;inl=true}}else if(x&&!x.b)x.it.img='';if(x&&x.v)ivMark(id,x.v);up[id]=sig(v)}
     render();
   }

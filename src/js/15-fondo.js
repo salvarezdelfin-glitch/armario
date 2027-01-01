@@ -59,7 +59,7 @@ function undoClean(){const old=IMG['o_'+E.id];if(!old)return;E.img=old;E._src=nu
 const backOf=i=>i.back?IMG[i.id+'~b']||'':'';
 async function addBack(f){
   if(!f)return;cap();E._busyBack=true;drawEdit();
-  try{const src=scaled(await loadImg(f),560);let r=null;const keep=SHAPE;try{r=await smartCut(src,2)}catch(e){}SHAPE=keep;E._back=r||encode(src,360)}catch(e){toast('No pude abrir esa foto')}
+  try{const src=scaled(await loadImg(f),HD);let r=null;const keep=SHAPE;try{r=await smartCut(src,2)}catch(e){}SHAPE=keep;E._back=r||encodeHD(src,true)}catch(e){toast('No pude abrir esa foto')}
   E._busyBack=false;drawEdit();
 }
 function backHtml(){
@@ -128,7 +128,7 @@ function erasePoint(a,w,h,fx,fy,tol){
 async function eraseUrl(url,pts){
   const im=await loadUrl(url),c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);
   const d=g.getImageData(0,0,c.width,c.height);let n=0,big=false;for(const p of pts){const r=erasePoint(d.data,c.width,c.height,p[0],p[1],p[2]);if(r>0)n++;if(r<0)big=true}
-  if(!n)return {url:null,big};g.putImageData(d,0,0);let out=c.toDataURL("image/webp",.94);if(!out.startsWith("data:image/webp"))out=c.toDataURL("image/png");return {url:out,big};
+  if(!n)return {url:null,big};g.putImageData(d,0,0);return {url:encodeHD(c),big};
 }
 function replacePhoto(it,out){const old=imgOf(it);if(!IMG["o_"+it.id])putImg("o_"+it.id,old);if(putImg(it.id,out))it.img="";else it.img=out;it.iv=Date.now();ivMark(it.id,it.iv)}
 /* marcas que vienen guardadas en la prenda: se aplican una sola vez */

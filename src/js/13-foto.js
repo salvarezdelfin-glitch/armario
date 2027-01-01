@@ -5,6 +5,15 @@ function encode(c,max){
   const k=Math.min(1,max/Math.max(c.width,c.height));const o=document.createElement('canvas');o.width=Math.max(1,Math.round(c.width*k));o.height=Math.max(1,Math.round(c.height*k));o.getContext('2d').drawImage(c,0,0,o.width,o.height);
   let u=o.toDataURL('image/webp',.82);if(u.indexOf('data:image/webp')!==0)u=o.toDataURL('image/png');return u;
 }
+/* calidad alta: hasta 2048 px. La nube acepta fotos de hasta 6.5 millones de caracteres, así que si una pesa más
+   (el iPhone no guarda webp y usa png) se reduce solo lo necesario. */
+const HD=2048,IMG_MAX=6200000;
+function encodeHD(c,opaque){
+  let m=Math.min(HD,Math.max(c.width,c.height)),u='';
+  for(;;){const k=m/Math.max(c.width,c.height),o=document.createElement('canvas');o.width=Math.max(1,Math.round(c.width*k));o.height=Math.max(1,Math.round(c.height*k));const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,o.width,o.height);
+    u=o.toDataURL('image/webp',.95);if(u.indexOf('data:image/webp')!==0)u=o.toDataURL(opaque?'image/jpeg':'image/png',.92);
+    if(u.length<=IMG_MAX||m<700)return u;m=Math.round(m*Math.max(.7,Math.min(.92,Math.sqrt(IMG_MAX/u.length))))}
+}
 let SPLIT=null;
 /* el modelo a veces se come partes de adentro (plantillas, estampados claros): un hueco rodeado por la prenda
    que no se ve como el fondo, se regresa. Los huecos que sí son fondo (entre brazo y cuerpo) se quedan. */
@@ -79,7 +88,7 @@ function cutout(src,level,mask){
   const pad=Math.round(Math.max(x1-x0,y1-y0)*.05);
   const cx=Math.max(0,x0-pad),cy=Math.max(0,y0-pad),cw=Math.min(w,x1+pad)-cx,ch=Math.min(h,y1+pad)-cy;
   const out=document.createElement('canvas');out.width=cw;out.height=ch;out.getContext('2d').drawImage(full,cx,cy,cw,ch,0,0,cw,ch);
-  return encode(out,mask?700:380);
+  return mask?encodeHD(out):encode(out,900);
 }
 function processPhoto(){
   if(!E._src)return;
@@ -88,7 +97,7 @@ function processPhoto(){
     let res=null;
     if(E.mode!=='orig'){try{res=await smartCut(E._src,E.tol||2)}catch(e){res=null}}
     if(res){E.img=res;E.cut=true;E._msg='';applyGuess()}
-    else{E.img=encode(E._src,360);E.cut=false;E._msg=E.mode==='orig'?'':'No pude separar la prenda del fondo. Prueba con fondo liso y de otro color, o cambia el nivel de recorte.'}
+    else{E.img=encodeHD(E._src,true);E.cut=false;E._msg=E.mode==='orig'?'':'No pude separar la prenda del fondo. Prueba con fondo liso y de otro color, o cambia el nivel de recorte.'}
     E._busy=false;drawEdit();smartGuess();
   },40);
 }
@@ -155,10 +164,10 @@ async function batchAdd(files){
   for(const f of files){
     n++;toast(n===1?'Procesando… la primera vez descarga el reconocimiento (unos 25 MB)':'Procesando '+n+' de '+files.length+'…');
     try{
-      const im=await loadImg(f);const src=scaled(im,900);let res=null;SHAPE=null;
+      const im=await loadImg(f);const src=scaled(im,HD);let res=null;SHAPE=null;
       try{res=await smartCut(src,2)}catch(e){res=null}
       let sub='playera',color='negro',cut=true;
-      if(res){sub=guessSub(SHAPE)||'playera';color=SHAPE.color||nearColor(SHAPE.rgb)}else{res=encode(src,360);cut=false;color=centerColor(src)}
+      if(res){sub=guessSub(SHAPE)||'playera';color=SHAPE.color||nearColor(SHAPE.rgb)}else{res=encodeHD(src,true);cut=false;color=centerColor(src)}
       const pat=cut&&SHAPE?SHAPE.pat||'':'';try{const top=await clipClassify(cut?await onWhite(res):res);sub=top[0][0]}catch(e){}
       const it={ai:4,id:uid(),name:'',sub,cat:SUBS[sub].cat,color,warm:SUBS[sub].w,form:SUBS[sub].f,style:'',fit:1,img:'',cut,price:'',wears:[],away:false,added:today(),pat:canPat(sub)?pat:''};
       if(idbPut(it.id,res)){IMG[it.id]=res}else{IMG[it.id]=res;it.img=res}
