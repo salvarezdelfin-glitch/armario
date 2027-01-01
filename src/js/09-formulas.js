@@ -200,7 +200,7 @@ function gaps(){
     return {g,s,cp,n};
   }).sort((a,b)=>b.s-a.s).slice(0,6);
 }
-function ideasView(){return knowHtml()+ideasViewBase()}
+function ideasView(){return personaHtml()+knowHtml()+ideasViewBase()}
 function ideasViewBase(){
   const P=profile();let h=buyAskHtml()+wishHtml()+careHtml()+dnaHtml(P);
   const G=gaps();S.gapList=G;

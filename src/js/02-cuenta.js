@@ -46,7 +46,7 @@ async function pullAll(){
     if(newer){try{localStorage.setItem(KEY+'_prev',JSON.stringify(dataObj()))}catch(e){}applyData(cd);S.prof=null;S.results=[];S.seen=[];try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){}render()}
     await pullImgs();
     await syncUp(!cd||(S.t||0)>(cd._t||0));
-    setTimeout(cleanPhotos,600);
+    setTimeout(()=>cleanPhotos().then(analyzeAll),600);
   }catch(e){setSync('off')}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SESS&&Date.now()-SYN.lp>30000){SYN.lp=Date.now();pullAll()}});
@@ -98,10 +98,10 @@ async function logout(){
   setTimeout(()=>location.reload(),1500);
 }
 let S={me:MEDEF,items:[],favs:[],ctl:{weather:'templado',occ:'casual',anchor:null,rain:false},vibe:{styles:[],tone:'',bold:1},neg:{},hideGap:[],plan:{},pack:null,wx:null,refs:GEN==='m'?[]:[{id:'emiliano',n:'Emiliano Medina',traits:['totalook','denim','basico','mocasin','plomo','sastre','statement']}],dna:null,body:null,outfits:[],taste:{},wish:[],budget:'',chal:[],results:[],seen:[],tab:'gen',msg:''};
-function applyData(r){try{if(!r)return;S.items=r.items||[];S.favs=r.favs||[];Object.assign(S.ctl,r.ctl||{});if(r.vibe)S.vibe=Object.assign(S.vibe,r.vibe);S.neg=r.neg||{};S.hideGap=r.hideGap||[];S.plan=r.plan||{};S.pack=r.pack||null;S.wx=r.wx||null;if(r.refs)S.refs=r.refs;if(r.me)S.me=Object.assign(S.me,r.me);if(r.dna)S.dna=r.dna;if(r.body)S.body=r.body;S.outfits=Array.isArray(r.outfits)?r.outfits:[];S.taste=r.taste||{};S.wish=Array.isArray(r.wish)?r.wish:[];S.budget=r.budget||'';S.chal=Array.isArray(r.chal)?r.chal:[];S.t=r._t||0;S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)})}catch(e){}}
+function applyData(r){try{if(!r)return;S.items=r.items||[];S.favs=r.favs||[];Object.assign(S.ctl,r.ctl||{});if(r.vibe)S.vibe=Object.assign(S.vibe,r.vibe);S.neg=r.neg||{};S.hideGap=r.hideGap||[];S.plan=r.plan||{};S.pack=r.pack||null;S.wx=r.wx||null;if(r.refs)S.refs=r.refs;if(r.me)S.me=Object.assign(S.me,r.me);if(r.dna)S.dna=r.dna;if(r.body)S.body=r.body;S.outfits=Array.isArray(r.outfits)?r.outfits:[];S.taste=r.taste||{};S.wish=Array.isArray(r.wish)?r.wish:[];S.budget=r.budget||'';S.fitAdj=r.fitAdj||{};S.chal=Array.isArray(r.chal)?r.chal:[];S.t=r._t||0;S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)})}catch(e){}}
 try{applyData(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
 S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)});
-function dataObj(){return {items:S.items,favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,wx:S.wx,refs:S.refs,me:S.me,dna:S.dna,body:S.body,outfits:S.outfits,taste:S.taste,wish:S.wish,budget:S.budget,chal:S.chal,_t:S.t||0}}
+function dataObj(){return {items:S.items,favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,wx:S.wx,refs:S.refs,me:S.me,dna:S.dna,body:S.body,outfits:S.outfits,taste:S.taste,wish:S.wish,budget:S.budget,chal:S.chal,fitAdj:S.fitAdj,_t:S.t||0}}
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){toast('Sin espacio guardando. Elimina alguna foto')}schedSync()}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2300)}
 const uid=()=>Math.random().toString(36).slice(2,9);

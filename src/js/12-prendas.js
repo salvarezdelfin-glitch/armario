@@ -30,6 +30,7 @@ function drawEdit(){
   <label class="f">Disponibilidad</label><div class="chips"><button class="chip ${E.away?'on':''}" onclick="cap();E.away=!E.away;drawEdit()">En lavandería o no disponible</button></div>
   ${backHtml()}
   ${!E._new&&IMG['o_'+E.id]&&!E._restored?'<div style="margin-top:10px"><button class="mini" onclick="undoClean()">Regresar a la foto anterior</button></div>':''}
+  ${E._new?'':`<div class="row2" style="margin-top:10px"><button class="btn ghost sm" onclick="openReview('${E.id}')">${E.ok?'Tela, usos y estilos ✓':'Revisar tela, usos y estilos'}</button>${E.cut?`<button class="btn ghost sm" onclick="openTry({${SUBS[E.sub].cat==='calzado'?'shoe':SUBS[E.sub].cat==='bottom'?'bottom':SUBS[E.sub].cat==='capa'?'outer':SUBS[E.sub].cat==='vestido'?'vest':'top'}:{id:'${E.id}'}})">Probármela</button>`:''}</div>`}
   ${usageLine(E)}${E._new?'':'<div style="margin-top:10px"><button class="mini" onclick="wearE()">Me la puse hoy</button></div>'}
   <div style="height:16px"></div>
   <button class="btn" onclick="saveItem()">Guardar prenda</button>

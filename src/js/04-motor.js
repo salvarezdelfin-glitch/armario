@@ -3,7 +3,7 @@ function styOf(i){return i.style||(i.form===0?'deportivo':i.form===3?'elegante':
 function profile(){
   const st={},co={};const pairs={};
   S.favs.forEach(f=>{const ids=(f.ids||[]).filter(Boolean);for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const k=[ids[i],ids[j]].sort().join('|');pairs[k]=(pairs[k]||0)+1}});
-  const add=(i,w)=>{const y=styOf(i);if(y)st[y]=(st[y]||0)+w;if(i.cat!=='accesorio'&&i.cat!=='calzado')co[i.color]=(co[i.color]||0)+w};
+  const add=(i,w)=>{const ys=stysOf(i);ys.forEach(y=>{st[y]=(st[y]||0)+w/ys.length});if(i.cat!=='accesorio'&&i.cat!=='calzado')co[i.color]=(co[i.color]||0)+w};
   S.items.forEach(i=>add(i,1));
   S.favs.forEach(f=>f.ids.map(byId).filter(Boolean).forEach(i=>add(i,2)));
   const vw=Math.max(3,S.items.length*.5);
@@ -145,14 +145,14 @@ const STYAFF={
  starboy:{subs:['chamarra','bomber','botas','jeans','playera','lentes','tank','hoodie'],cols:['negro','rojo','gris','vino'],leather:1,occ:['casual','noche','cita']},
  softboy:{subs:['sueter','cardigan','camisa','polo','jeans','tenis','playera','mangalarga'],cols:['crema','beige','blanco','rosa','azul','gris','denim','taupe'],occ:['casual','cita','viaje','semi']}};
 function affBonus(o,ctl){
-  let s=0;const ys=(S.vibe.styles||[]).filter(y=>STYAFF[y]);if(!ys.length)return 0;
+  let s=0;const mix=Object.fromEntries(personality()),vs=S.vibe.styles||[],ys=Object.keys(STYAFF).filter(y=>vs.includes(y)||mix[y]>.1);if(!ys.length)return 0;
   const ps=[o.top,o.bottom,o.outer,o.shoe].filter(Boolean);
   ys.forEach(y=>{const A=STYAFF[y];let n=0;
     ps.forEach(p=>{if(A.subs.includes(p.sub))n+=.45;if(A.cols.includes(p.color))n+=.4;if(A.leather&&/piel|cuero/i.test(p.name||''))n+=.9;if(styOf(p)===y)n+=.5});
     if(y==='starboy'){const cs=ps.map(p=>p.color);const dark=cs.filter(c=>['negro','gris'].includes(c)).length;if(dark>=3)n+=1;if(cs.includes('rojo')&&dark>=2)n+=.8;if(o.shoe&&o.shoe.sub==='botas')n+=.7;if(o.outer&&['bomber','chamarra'].includes(o.outer.sub)&&o.outer.color==='negro')n+=.8}
     if(y==='softboy'){if(o.top&&['sueter','cardigan'].includes(o.top.sub))n+=.8;if(o.outer&&o.outer.sub==='cardigan')n+=.9;if(o.shoe&&o.shoe.sub==='tenis'&&o.shoe.color==='blanco')n+=.6;if(o.top&&o.top.fit>=1&&o.bottom&&o.bottom.color==='denim')n+=.4;if(ps.some(p=>p.color==='negro'))n-=.8}
     if(y==='workwear'){if(o.outer&&['chamarra','overshirt'].includes(o.outer.sub)&&['café','camel','oliva','denim','beige'].includes(o.outer.color))n+=.9;if(o.bottom&&['cargo','jeans'].includes(o.bottom.sub)&&o.bottom.fit>=1)n+=.6;if(o.shoe&&o.shoe.sub==='botas')n+=.8}
-    s+=Math.min(n,4.5)*(A.occ.includes(ctl.occ)?1:.5)});
+    s+=Math.min(n,4.5)*(A.occ.includes(ctl.occ)?1:.5)*(vs.includes(y)?1:Math.min(1,mix[y]*3))});
   return s;
 }
 function styleBonus(o,ctl){
@@ -229,6 +229,7 @@ function score(o,ctl,jit){
   const trs=trends(o,ctl);s+=trs.length*.9+trs.filter(x=>REFTAGS.includes(x)).length*.8;
   if(occ==='noche'||occ==='cita')s+=cols.filter(c=>['negro','vino','marino'].includes(c)).length*.8;
   s+=bodyBonus(o)+tuneBonus(o,ctl)+patBonus(o);
+  [o.top,o.bottom,o.outer,o.shoe,o.vest].forEach(p=>{if(p&&p.ok&&p.uses&&p.uses.length)s+=p.uses.includes(ctl.occ)?.8:-1.6});
   s+=styleBonus(o,ctl);{const fm=formulaOf(o,ctl);if(fm)s+=3+(fm.ref?1:0)}
   return s+Math.random()*jit;
 }

@@ -47,6 +47,7 @@ function openMask(fg,w,h){
 }
 /* ---------- maniquí ---------- */
 function manHtml(o){
+  if(meGet())return avatarHtml(o)+`<button class="mini" style="margin:8px auto;display:block" onclick="event.stopPropagation();closeSheet();openTry(${esc(JSON.stringify(Object.fromEntries(['top','bottom','shoe','outer','vest'].filter(k=>o[k]&&!o[k].virtual).map(k=>[k,{id:o[k].id}]))))})">Cambiar prendas</button>`;
   const hex=p=>COL[p.color][0],wide=hasB('Hombros anchos')?8:0,leg=hasB('Piernas anchas')?4:0;
   const defs=[];const fill=p=>{if(!p.pat)return hex(p);const id='p'+p.id.replace(/\W/g,'')+defs.length,c=lum(hex(p))>.55?'rgba(0,0,0,.32)':'rgba(255,255,255,.34)';
     defs.push(`<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${hex(p)}"/>${p.pat==='estampado'?`<circle cx="3" cy="3" r="2" fill="${c}"/><circle cx="8" cy="8" r="1.4" fill="${c}"/>`:`<rect width="3" height="10" fill="${c}"/>${p.pat==='cuadros'?`<rect width="10" height="3" fill="${c}"/>`:''}`}</pattern>`);return `url(#${id})`};
@@ -92,6 +93,7 @@ function closetSearch(v){S.q=v;const b=$('#cbody');if(b)b.innerHTML=closetBody()
 function closetReset(){S.q='';S.fcat='';S.fcol='';render()}
 function closetFilter(k,v){S[k]=S[k]===v?'':v;render()}
 function closetView(){
+  const tb=S.items.length?'<button class="btn" style="margin:0 0 14px" onclick="openTry({})">Probármela en mí</button>':'';
   if(!S.items.length)return `<div class="empty" style="padding-bottom:8px"><h2>Clóset vacío</h2>Agrega la primera prenda con el botón naranja: toma la foto y la recorto. O carga básicos de ejemplo para probar.<br><button class="btn ghost sm" onclick="starter()">Cargar básicos de ejemplo</button></div>`+'<div id="cbody">'+closetBody()+'</div>';
   const cols={};S.items.forEach(i=>cols[i.color]=(cols[i.color]||0)+1);const C=Object.entries(cols).sort((a,b)=>b[1]-a[1]);
   const tot=S.items.reduce((a,i)=>a+(i.qty||1),0),n=looksCount();
@@ -99,7 +101,7 @@ function closetView(){
   h+=`<div class="cats"><button class="${!S.fcat?'on':''}" onclick="closetFilter('fcat','')"><span class="ci">✦</span><b>Todo</b><small>${S.items.length}</small></button>${vGroups().map(g=>{const l=S.items.filter(i=>i.cat===g.cat);const p=l.find(i=>imgOf(i))||l[0];return `<button class="${S.fcat===g.cat?'on':''}" onclick="closetFilter('fcat','${g.cat}')"><span class="ci">${p?garm(p):flat({cat:g.cat,color:'gris'})}</span><b>${g.n}</b><small>${l.length}</small></button>`}).join('')}</div>`;
   h+=`<div class="search"><input type="text" id="q" placeholder="Buscar por nombre, color o tipo" value="${esc(S.q||'')}" oninput="closetSearch(this.value)" autocomplete="off"></div>`;
   h+=`<div class="cdots">${C.map(([c])=>`<button class="dot ${S.fcol===c?'on':''}" title="${c}" aria-label="Filtrar ${c}" style="background:${COL[c][0]}" onclick="closetFilter('fcol','${c}')"></button>`).join('')}</div>`;
-  return h+'<div id="cbody">'+closetBody()+'</div>'+statsHtml();
+  return tb+h+'<div id="cbody">'+closetBody()+'</div>'+statsHtml();
 }
 const LAYERS=['sueter','cardigan','chaleco','hoodie'];
 const BASEUP=['playera','camisa','polo','mangalarga','tank','blusa','crop'];

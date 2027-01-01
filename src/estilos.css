@@ -310,3 +310,8 @@ a.mini{text-decoration:none;display:inline-block}
 .gimg .flip{position:absolute;right:8px;bottom:8px;font:600 10px/1 inherit;font-style:normal;padding:6px 8px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff}
 .backrow{display:flex;align-items:center;gap:12px;margin-bottom:8px}.backrow img{width:90px;height:110px;object-fit:contain;background:var(--surface2);border-radius:12px}
 .silu{display:block;width:150px;margin:10px auto;border-radius:14px;background:var(--surface2)}
+.rvimg{display:flex;justify-content:center;height:150px}.rvimg img,.rvimg svg{max-height:150px;max-width:100%;object-fit:contain}.rvimg .phcard{width:120px}
+.avatar{position:relative;margin:6px auto;height:min(56vh,480px);max-width:100%}
+.avatar img{position:absolute;pointer-events:none}.avatar img.me{left:0;top:0;width:100%;height:100%}.avatar img.sel{filter:drop-shadow(0 0 3px #ff5a2c)}
+.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.strip button{flex:0 0 74px;height:84px;border-radius:12px;border:2px solid transparent;background:var(--surface2);padding:5px;cursor:pointer}.strip button.on{border-color:#ff5a2c}.strip img{width:100%;height:100%;object-fit:contain}
+.avatar img.fit{object-fit:contain}
