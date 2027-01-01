@@ -271,6 +271,6 @@ function why(o,ctl,fm,ar){
   const P=S.prof;const ys=[...new Set([o.top,o.bottom,o.vest,o.outer].filter(Boolean).map(styOf).filter(Boolean))];
   if(P&&ys.length&&P.styles[0]&&ys.includes(P.styles[0]))r.push(`Va con tu estilo ${STY[P.styles[0]]}.`);
   else r.push(`Formalidad pareja para “${OCC[ctl.occ].n}”.`);
-  const rt=trends(o,ctl).filter(x=>REFTAGS.includes(x));if(rt.length&&S.refs.length)r.unshift('Con el aire de '+S.refs[0].n+': '+rt[0].toLowerCase()+'.');
+  const rt=trends(o,ctl).filter(x=>REFTAGS.includes(x));if(rt.length&&S.refs.length)r.unshift(rt[0]+'.');
   return r.slice(0,3).join(' ');
 }

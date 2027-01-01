@@ -8,7 +8,7 @@ function piecesHtml(o){
 }
 function dnaHtml(P){
   const v=S.vibe;const hasVibe=v.styles.length>0;
-  const vline=[hasVibe?v.styles.map(y=>STY[y]).join(' + '):'',hasVibe&&v.tone?TONEN[v.tone]:'',hasVibe?BOLDN[v.bold]:'',S.refs.length?'Referente: '+S.refs.map(r=>r.n).join(', '):''].filter(Boolean).join(' · ');
+  const vline=[hasVibe?v.styles.map(y=>STY[y]).join(' + '):'',hasVibe&&v.tone?TONEN[v.tone]:'',hasVibe?BOLDN[v.bold]:''].filter(Boolean).join(' · ');
   if(!(P.has&&P.styles.length))return `<div class="dna"><p class="lbl">Tu estilo</p><div style="max-width:42ch;margin-bottom:12px">Cuéntame cómo quieres verte y sube tus prendas. Así armo looks que se sientan tuyos y estén en tendencia.</div><div class="row2" style="margin-top:0"><button class="mini" onclick="openVibe()">Contar mi estilo</button><button class="mini" onclick="openLearn()">Aprender de mis fotos</button></div></div>`;
   const tot=P.pal.reduce((a,b)=>a+b[1],0)||1;
   const names=P.styles.slice(0,2).map(y=>STY[y]);
@@ -188,7 +188,7 @@ function drawVibe(){
   <div class="row2" style="margin-top:10px"><input type="text" id="bn" placeholder="Agregar otra tienda"><button class="btn ghost sm" style="flex:0 0 auto" onclick="mAddBrand()">Agregar</button></div>
   <label class="f">Referentes de estilo</label>
   <div class="hint" style="margin:0 0 10px">Creadores cuyo estilo te gusta. Elige qué rasgos tomo de cada uno para armar tus looks.</div>
-  ${V.refs.map((r,ri)=>`<div class="refc"><div class="rh"><b>${esc(r.n)}</b><button class="mini" onclick="rDel(${ri})">Quitar</button></div>
+  ${V.refs.map((r,ri)=>`<div class="refc"><div class="rh"><b>${r.id==='emiliano'?'Tu referencia':esc(r.n)}</b><button class="mini" onclick="rDel(${ri})">Quitar</button></div>
     <div class="hint">${r.id==='emiliano'?REF_NOTE:'Marca los rasgos que te gustan de su estilo.'}</div>
     <div class="chips" style="margin-top:8px">${Object.entries(TRAITS).map(([k,t])=>`<button class="chip ${r.traits.includes(k)?'on':''}" onclick="rTrait(${ri},'${k}')">${t.n}</button>`).join('')}</div>
     <div class="vd">${r.traits.map(k=>`<b>${TRAITS[k].n}:</b> ${TRAITS[k].d}`).join('<br>')}</div></div>`).join('')}

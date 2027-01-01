@@ -624,7 +624,7 @@ async function logout(){
   try{if(DB)DB.close();const q=indexedDB.deleteDatabase('armario_img');q.onsuccess=q.onerror=q.onblocked=()=>location.reload()}catch(e){location.reload()}
   setTimeout(()=>location.reload(),1500);
 }
-let S={me:MEDEF,items:[],favs:[],ctl:{weather:'templado',occ:'casual',anchor:null,rain:false},vibe:{styles:[],tone:'',bold:1},neg:{},hideGap:[],plan:{},pack:null,wx:null,refs:GEN==='m'?[]:[{id:'emiliano',n:'Emiliano Medina',traits:['totalook','denim','basico','mocasin','plomo','sastre','statement']}],dna:null,body:null,outfits:[],taste:{},wish:[],budget:'',chal:[],results:[],seen:[],tab:'closet',msg:''};
+let S={me:MEDEF,items:[],favs:[],ctl:{weather:'templado',occ:'casual',anchor:null,rain:false},vibe:{styles:[],tone:'',bold:1},neg:{},hideGap:[],plan:{},pack:null,wx:null,refs:GEN==='m'?[]:[{id:'emiliano',n:'Tu referencia',traits:['totalook','denim','basico','mocasin','plomo','sastre','statement']}],dna:null,body:null,outfits:[],taste:{},wish:[],budget:'',chal:[],results:[],seen:[],tab:'closet',msg:''};
 function applyData(r){try{if(!r)return;S.items=r.items||[];S.favs=r.favs||[];Object.assign(S.ctl,r.ctl||{});if(r.vibe)S.vibe=Object.assign(S.vibe,r.vibe);S.neg=r.neg||{};S.hideGap=r.hideGap||[];S.plan=r.plan||{};S.pack=r.pack||null;S.wx=r.wx||null;if(r.refs)S.refs=r.refs;if(r.me)S.me=Object.assign(S.me,r.me);if(r.dna)S.dna=r.dna;if(r.body)S.body=r.body;S.outfits=Array.isArray(r.outfits)?r.outfits:[];S.taste=r.taste||{};S.wish=Array.isArray(r.wish)?r.wish:[];S.budget=r.budget||'';S.fitAdj=r.fitAdj||{};S.chal=Array.isArray(r.chal)?r.chal:[];S.t=r._t||0;S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)})}catch(e){}}
 try{applyData(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
 S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)});
@@ -953,7 +953,7 @@ function why(o,ctl,fm,ar){
   const P=S.prof;const ys=[...new Set([o.top,o.bottom,o.vest,o.outer].filter(Boolean).map(styOf).filter(Boolean))];
   if(P&&ys.length&&P.styles[0]&&ys.includes(P.styles[0]))r.push(`Va con tu estilo ${STY[P.styles[0]]}.`);
   else r.push(`Formalidad pareja para “${OCC[ctl.occ].n}”.`);
-  const rt=trends(o,ctl).filter(x=>REFTAGS.includes(x));if(rt.length&&S.refs.length)r.unshift('Con el aire de '+S.refs[0].n+': '+rt[0].toLowerCase()+'.');
+  const rt=trends(o,ctl).filter(x=>REFTAGS.includes(x));if(rt.length&&S.refs.length)r.unshift(rt[0]+'.');
   return r.slice(0,3).join(' ');
 }
 /* ---------- mi cuerpo y mis colores ---------- */
@@ -1204,7 +1204,7 @@ function evoHtml(){
   const M={};(S.outfits||[]).forEach(r=>{const m=r.d.slice(0,7);(M[m]=M[m]||[]).push(r)});const keys=Object.keys(M).sort().reverse();if(!keys.length)return '';
   return `<div class="sec"><p class="lbl">Tu evolución</p>${keys.map(m=>{const a=learnAggregate(M[m]);const top=Object.entries(a.styles).sort((x,y)=>y[1]-x[1])[0];return `<div class="day"><div class="dl">${new Date(m+'-15T12:00:00').toLocaleDateString('es-MX',{month:'long'})}</div><div class="dc">${M[m].length} outfit${M[m].length>1?'s':''} · sobre todo ${STY[top[0]]} (${Math.round(top[1]*100)}%)</div></div>`}).join('')}</div>`;
 }
-function inspoHtml(){return `<div class="sec"><p class="lbl">Inspiración</p><p class="hint" style="margin:0 0 12px">Sube una captura de un look que te guste (Emiliano u otro) y lo armo con tu ropa.</p><button class="btn ghost" onclick="$('#insf').click()">Subir captura</button><input type="file" id="insf" accept="image/*" hidden onchange="inspo(this.files[0]);this.value=''"></div>`}
+function inspoHtml(){return `<div class="sec"><p class="lbl">Inspiración</p><p class="hint" style="margin:0 0 12px">Sube una captura de un look que te guste y lo armo con tu ropa.</p><button class="btn ghost" onclick="$('#insf').click()">Subir captura</button><input type="file" id="insf" accept="image/*" hidden onchange="inspo(this.files[0]);this.value=''"></div>`}
 async function inspo(f){
   if(!f)return;openSheet('<h2>Inspiración</h2><p class="hint">Analizando… la primera vez tarda un poco.</p>');
   try{
@@ -1786,7 +1786,7 @@ function piecesHtml(o){
 }
 function dnaHtml(P){
   const v=S.vibe;const hasVibe=v.styles.length>0;
-  const vline=[hasVibe?v.styles.map(y=>STY[y]).join(' + '):'',hasVibe&&v.tone?TONEN[v.tone]:'',hasVibe?BOLDN[v.bold]:'',S.refs.length?'Referente: '+S.refs.map(r=>r.n).join(', '):''].filter(Boolean).join(' · ');
+  const vline=[hasVibe?v.styles.map(y=>STY[y]).join(' + '):'',hasVibe&&v.tone?TONEN[v.tone]:'',hasVibe?BOLDN[v.bold]:''].filter(Boolean).join(' · ');
   if(!(P.has&&P.styles.length))return `<div class="dna"><p class="lbl">Tu estilo</p><div style="max-width:42ch;margin-bottom:12px">Cuéntame cómo quieres verte y sube tus prendas. Así armo looks que se sientan tuyos y estén en tendencia.</div><div class="row2" style="margin-top:0"><button class="mini" onclick="openVibe()">Contar mi estilo</button><button class="mini" onclick="openLearn()">Aprender de mis fotos</button></div></div>`;
   const tot=P.pal.reduce((a,b)=>a+b[1],0)||1;
   const names=P.styles.slice(0,2).map(y=>STY[y]);
@@ -1966,7 +1966,7 @@ function drawVibe(){
   <div class="row2" style="margin-top:10px"><input type="text" id="bn" placeholder="Agregar otra tienda"><button class="btn ghost sm" style="flex:0 0 auto" onclick="mAddBrand()">Agregar</button></div>
   <label class="f">Referentes de estilo</label>
   <div class="hint" style="margin:0 0 10px">Creadores cuyo estilo te gusta. Elige qué rasgos tomo de cada uno para armar tus looks.</div>
-  ${V.refs.map((r,ri)=>`<div class="refc"><div class="rh"><b>${esc(r.n)}</b><button class="mini" onclick="rDel(${ri})">Quitar</button></div>
+  ${V.refs.map((r,ri)=>`<div class="refc"><div class="rh"><b>${r.id==='emiliano'?'Tu referencia':esc(r.n)}</b><button class="mini" onclick="rDel(${ri})">Quitar</button></div>
     <div class="hint">${r.id==='emiliano'?REF_NOTE:'Marca los rasgos que te gustan de su estilo.'}</div>
     <div class="chips" style="margin-top:8px">${Object.entries(TRAITS).map(([k,t])=>`<button class="chip ${r.traits.includes(k)?'on':''}" onclick="rTrait(${ri},'${k}')">${t.n}</button>`).join('')}</div>
     <div class="vd">${r.traits.map(k=>`<b>${TRAITS[k].n}:</b> ${TRAITS[k].d}`).join('<br>')}</div></div>`).join('')}
@@ -2376,7 +2376,7 @@ function starter(){
   P.forEach(([name,sub,color,warm,form,fit])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:fit==null?1:fit,img:'',cut:false}));
   save();S.prof=null;render();toast('Listo. Cámbialas por las tuyas cuando quieras')}
 
-var APP_VERSION = "2027-01-01.11";
+var APP_VERSION = "2027-01-01.12";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;

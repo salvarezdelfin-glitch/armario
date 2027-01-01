@@ -49,7 +49,7 @@ function evoHtml(){
   const M={};(S.outfits||[]).forEach(r=>{const m=r.d.slice(0,7);(M[m]=M[m]||[]).push(r)});const keys=Object.keys(M).sort().reverse();if(!keys.length)return '';
   return `<div class="sec"><p class="lbl">Tu evolución</p>${keys.map(m=>{const a=learnAggregate(M[m]);const top=Object.entries(a.styles).sort((x,y)=>y[1]-x[1])[0];return `<div class="day"><div class="dl">${new Date(m+'-15T12:00:00').toLocaleDateString('es-MX',{month:'long'})}</div><div class="dc">${M[m].length} outfit${M[m].length>1?'s':''} · sobre todo ${STY[top[0]]} (${Math.round(top[1]*100)}%)</div></div>`}).join('')}</div>`;
 }
-function inspoHtml(){return `<div class="sec"><p class="lbl">Inspiración</p><p class="hint" style="margin:0 0 12px">Sube una captura de un look que te guste (Emiliano u otro) y lo armo con tu ropa.</p><button class="btn ghost" onclick="$('#insf').click()">Subir captura</button><input type="file" id="insf" accept="image/*" hidden onchange="inspo(this.files[0]);this.value=''"></div>`}
+function inspoHtml(){return `<div class="sec"><p class="lbl">Inspiración</p><p class="hint" style="margin:0 0 12px">Sube una captura de un look que te guste y lo armo con tu ropa.</p><button class="btn ghost" onclick="$('#insf').click()">Subir captura</button><input type="file" id="insf" accept="image/*" hidden onchange="inspo(this.files[0]);this.value=''"></div>`}
 async function inspo(f){
   if(!f)return;openSheet('<h2>Inspiración</h2><p class="hint">Analizando… la primera vez tarda un poco.</p>');
   try{
