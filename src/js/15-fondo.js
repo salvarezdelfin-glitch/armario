@@ -134,6 +134,11 @@ function replacePhoto(it,out){const old=imgOf(it);if(!IMG["o_"+it.id])putImg("o_
 /* marcas que vienen guardadas en la prenda: se aplican una sola vez */
 async function applyErase(){
   if(!DB)return;let n=0;
+  /* prendas marcadas para volver a recortar (fotos que se guardaron con todo y fondo) */
+  for(const t of S.items.filter(i=>i.recut&&imgOf(i))){
+    while(document.body.classList.contains("sheet-open"))await sleep(800);
+    try{const old=imgOf(t),keep=SHAPE,url=await smartCut(scaled(await loadUrl(old),HD),2);SHAPE=keep;const it=byId(t.id);if(!it||imgOf(it)!==old)continue;if(url){replacePhoto(it,url);it.cut=true;n++}delete it.recut;save()}catch(e){console.warn(e)}
+  }
   for(const t of S.items.filter(i=>i.erase&&i.erase.length&&imgOf(i))){
     while(document.body.classList.contains("sheet-open"))await sleep(800);
     try{const old=imgOf(t),r=await eraseUrl(old,t.erase),it=byId(t.id);if(!it||imgOf(it)!==old)continue;if(r.url){replacePhoto(it,r.url);n++}delete it.erase;save()}catch(e){console.warn(e)}
