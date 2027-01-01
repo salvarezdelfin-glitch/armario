@@ -413,6 +413,8 @@ nav{background:rgba(255,255,255,.94)}nav button.on::before{background:var(--ink)
 .wd{flex:0 0 78px;background:none;border:1px solid var(--line);border-radius:14px;padding:8px 4px;color:var(--ink);font:inherit;cursor:pointer}.wd.done{background:var(--surface2)}
 .wd b{display:block;font-size:11px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wd span{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:112px;justify-content:center;color:var(--mute);font-size:22px}
 .wd i{display:flex;justify-content:center;height:36px;width:100%}.wd i img,.wd i .flat{height:100%;width:auto;max-width:100%;object-fit:contain}
+
+@media(min-width:900px){.cx-tabs{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -2390,7 +2392,7 @@ function starter(){
   P.forEach(([name,sub,color,warm,form,fit])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:fit==null?1:fit,img:'',cut:false}));
   save();S.prof=null;render();toast('Listo. Cámbialas por las tuyas cuando quieras')}
 
-var APP_VERSION = "2027-01-01.15";
+var APP_VERSION = "2027-01-01.16";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;
