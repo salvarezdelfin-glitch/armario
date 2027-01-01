@@ -202,7 +202,7 @@ function gaps(){
 }
 function ideasView(){return personaHtml()+knowHtml()+ideasViewBase()}
 function ideasViewBase(){
-  const P=profile();let h=buyAskHtml()+wishHtml()+careHtml()+dnaHtml(P);
+  const P=profile();let h=buyAskHtml()+wishHtml()+careHtml();
   const G=gaps();S.gapList=G;
   h+=`<div class="sec"><p class="lbl">Te falta para verte actual</p>`;
   if(!S.items.length)h+=`<div class="empty" style="padding:6px 0 0">Sube algunas prendas y te digo qué pieza te desbloquea más combinaciones. Mientras tanto, estas son las piezas clave de la temporada.</div>`;

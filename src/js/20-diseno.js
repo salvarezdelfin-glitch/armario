@@ -42,7 +42,7 @@ function looksPage(){
 }
 function yoPage(){
   return `<div class="sec"><button class="btn" onclick="openTry({})">${meGet()?'Mi maniquí':'Subir mi foto de maniquí'}</button></div>`+
-    personaHtml()+knowHtml()+`<div class="sec"><button class="btn ghost" onclick="openLearn()">Subir outfits para que aprenda</button></div>`+chalHtml()+evoHtml()+inspoHtml()+ideasViewBase()+statsHtml()+
+    asesorHtml()+knowHtml()+`<div class="sec"><button class="btn ghost" onclick="openLearn()">Subir outfits para que aprenda</button></div>`+chalHtml()+evoHtml()+inspoHtml()+ideasViewBase()+statsHtml()+
     `<div class="sec"><p class="lbl">Maleta de viaje</p><button class="btn ghost" onclick="openPack()">${S.pack?'Ver mi maleta':'Armar maleta'}</button></div>
     <div class="sec"><p class="lbl">Respaldo y app</p>${installHtml()}<div class="row2"><button class="btn ghost sm" onclick="exportData()">Guardar respaldo</button><button class="btn ghost sm" onclick="importPick()">Restaurar respaldo</button></div></div>`;
 }

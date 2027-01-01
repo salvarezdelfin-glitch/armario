@@ -41,7 +41,7 @@ function genView(){
   h+=`<div class="secs"><button class="${sec==='own'?'on':''}" onclick="setSec('own')">Con mi ropa</button><button class="${sec==='buy'?'on':''}" onclick="setSec('buy')">Con lo que puedo comprar</button></div>`;
   if(sec==='buy'){const L=shopLooks();h+=L.length?L.map(buyCard).join(''):'<div class="empty">No me quedan prendas que proponerte para esta ocasión.</div>';
     if(S.hideGap.length)h+=`<div class="sec"><button class="btn ghost sm" onclick="restoreBuy()">Regresar descartadas (${S.hideGap.length})</button></div>`;
-    return h+anchorHtml(A)+dnaHtml(profile())+shopHtml()}
+    return h+anchorHtml(A)+shopHtml()}
   h+=anchorHtml(A);
   if(S.msg==='nomain')h+=`<div class="empty"><h2>Faltan prendas</h2>Con tu ropa necesito una parte de arriba y una de abajo. Mientras, mira los looks en “Con lo que puedo comprar”.<button class="btn sm" onclick="setSec('buy')">Ver looks</button></div>`;
   const SN=S.showN||6;
@@ -62,7 +62,7 @@ function genView(){
     <div class="sec notes"><p class="lbl">Notas de estilo</p><ul>${[...TIPS_OCC[c.occ].slice(0,2),TIPS_W[c.weather][0],...(c.rain?['Con lluvia: calzado cerrado, tela que seque rápido y capa impermeable o paraguas.']:[])].map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`;
     if(!S.items.some(i=>i.cat==='calzado'))h+=`<div class="sec"><div class="empty" style="padding:0">Agrega calzado a tu clóset para que los looks salgan completos.</div></div>`;
   }
-  h+=dnaHtml(profile());
+  
   h+=formulasHtml();
   h+=shopHtml();
   return h;
