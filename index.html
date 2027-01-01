@@ -394,6 +394,9 @@ nav{background:rgba(255,255,255,.94)}nav button.on::before{background:var(--ink)
 .gimg em.new{display:none}
 .btn:not(.ghost):not(.danger){font-family:var(--ff-b);font-weight:700}
 @media (min-width:1100px){body[data-tab="closet"] .fab{right:calc(max(0px,(100vw - 1272px) / 2) + 420px)}}
+.shx{position:sticky;top:0;height:0;z-index:5;display:flex;justify-content:flex-end}
+.shx button{flex:0 0 auto;width:42px;height:42px;margin-top:-12px;margin-right:-6px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:17px;cursor:pointer}
+.sheet h2{padding-right:46px}
 </style>
 </head>
 <body>
@@ -1912,9 +1915,14 @@ function go(t){S.tab=t;render();window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 
 /* ---------- hojas ---------- */
-function openSheet(h){$('#sheet').innerHTML=h;$('#ov').classList.add('open');document.body.classList.add('sheet-open')}
+function openSheet(h){$('#sheet').innerHTML='<div class="shx"><button type="button" aria-label="Cerrar" onclick="closeSheet()">✕</button></div>'+h;$('#ov').classList.add('open');document.body.classList.add('sheet-open')}
 function closeSheet(){$('#ov').classList.remove('open');document.body.classList.remove('sheet-open');if(window.__upd&&window.armUpd)setTimeout(()=>{if(!$('#ov').classList.contains('open'))armUpd(window.__upd)},350)}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('open'))closeSheet()});
+/* deslizar hacia abajo desde la parte de arriba de la ficha la cierra */
+let SWY=null;
+$('#sheet').addEventListener('touchstart',e=>{const y=e.touches[0].clientY;SWY=y-$('#sheet').getBoundingClientRect().top<80?y:null},{passive:true});
+$('#sheet').addEventListener('touchend',e=>{if(SWY!==null&&e.changedTouches[0].clientY-SWY>70)closeSheet();SWY=null},{passive:true});
 function openPicker(){
   if(!S.items.length){openSheet(`<h2>Clóset vacío</h2><p style="color:var(--mute)">Agrega prendas para elegir una base.</p><button class="btn" onclick="closeSheet();go('closet')">Ir al clóset</button>`);return}
   openSheet(`<h2>Elige tu prenda base</h2>${GROUPS.map(g=>{const l=S.items.filter(i=>i.cat===g.cat);return l.length?`<label class="f">${g.n}</label><div class="rowgrid">${l.map(i=>`<button class="cl ${g.cat==='calzado'||g.cat==='accesorio'?'shelf':'rail'}" onclick="setCtl('anchor','${i.id}');closeSheet()">${g.cat==='calzado'||g.cat==='accesorio'?'':HANGER}<div class="garm">${garm(i)}</div>${g.cat==='calzado'||g.cat==='accesorio'?'<div class="board"></div>':''}<div class="nm">${esc(itemName(i))}</div></button>`).join('')}</div>`:''}).join('')}
@@ -2357,7 +2365,7 @@ function starter(){
   P.forEach(([name,sub,color,warm,form,fit])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:fit==null?1:fit,img:'',cut:false}));
   save();S.prof=null;render();toast('Listo. Cámbialas por las tuyas cuando quieras')}
 
-var APP_VERSION = "2027-01-01.8";
+var APP_VERSION = "2027-01-01.9";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;
@@ -2421,6 +2429,7 @@ async function cleanPhotos(){
   try{
     await segLoad();toast('Limpiando el fondo de tus fotos…');
     for(const t of todo){
+      while(document.body.classList.contains('sheet-open'))await sleep(800);
       const old=imgOf(t);const c=await padWhite(IMG['o_'+t.id]||old);const mask=await segMask(c);SHAPE=null;const res=cutout(c,2,mask);
       const it=byId(t.id);if(!it||imgOf(it)!==old)continue;
       if(res){if(!IMG['o_'+it.id])putImg('o_'+it.id,old);if(putImg(it.id,res))it.img='';else it.img=res;it.cut=true;it.iv=Date.now();ivMark(it.id,it.iv);n++}
@@ -2605,6 +2614,7 @@ async function analyzeAll(){
   if(ANA)return;ANA=true;let ch=0;
   try{for(const i of S.items.slice()){
     if(i.ok||(i.an&&i.fab))continue;
+    while(document.body.classList.contains('sheet-open'))await sleep(800);
     const im=imgOf(i);if(!i.fab&&im){try{i.fab=await guessFab(await onWhite(im),i.sub)}catch(e){console.warn(e)}}
     analyzeItem(i);i.an=1;ch++;await sleep(40)}
   if(ch){save();S.results=[];S.prof=null;if(!document.body.classList.contains('sheet-open'))render()}}catch(e){console.warn(e)}

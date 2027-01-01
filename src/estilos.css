@@ -381,3 +381,6 @@ nav{background:rgba(255,255,255,.94)}nav button.on::before{background:var(--ink)
 .gimg em.new{display:none}
 .btn:not(.ghost):not(.danger){font-family:var(--ff-b);font-weight:700}
 @media (min-width:1100px){body[data-tab="closet"] .fab{right:calc(max(0px,(100vw - 1272px) / 2) + 420px)}}
+.shx{position:sticky;top:0;height:0;z-index:5;display:flex;justify-content:flex-end}
+.shx button{flex:0 0 auto;width:42px;height:42px;margin-top:-12px;margin-right:-6px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:17px;cursor:pointer}
+.sheet h2{padding-right:46px}

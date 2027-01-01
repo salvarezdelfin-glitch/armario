@@ -43,6 +43,7 @@ async function cleanPhotos(){
   try{
     await segLoad();toast('Limpiando el fondo de tus fotos…');
     for(const t of todo){
+      while(document.body.classList.contains('sheet-open'))await sleep(800);
       const old=imgOf(t);const c=await padWhite(IMG['o_'+t.id]||old);const mask=await segMask(c);SHAPE=null;const res=cutout(c,2,mask);
       const it=byId(t.id);if(!it||imgOf(it)!==old)continue;
       if(res){if(!IMG['o_'+it.id])putImg('o_'+it.id,old);if(putImg(it.id,res))it.img='';else it.img=res;it.cut=true;it.iv=Date.now();ivMark(it.id,it.iv);n++}

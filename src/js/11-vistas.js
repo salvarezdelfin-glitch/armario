@@ -139,9 +139,14 @@ function go(t){S.tab=t;render();window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 
 /* ---------- hojas ---------- */
-function openSheet(h){$('#sheet').innerHTML=h;$('#ov').classList.add('open');document.body.classList.add('sheet-open')}
+function openSheet(h){$('#sheet').innerHTML='<div class="shx"><button type="button" aria-label="Cerrar" onclick="closeSheet()">✕</button></div>'+h;$('#ov').classList.add('open');document.body.classList.add('sheet-open')}
 function closeSheet(){$('#ov').classList.remove('open');document.body.classList.remove('sheet-open');if(window.__upd&&window.armUpd)setTimeout(()=>{if(!$('#ov').classList.contains('open'))armUpd(window.__upd)},350)}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('open'))closeSheet()});
+/* deslizar hacia abajo desde la parte de arriba de la ficha la cierra */
+let SWY=null;
+$('#sheet').addEventListener('touchstart',e=>{const y=e.touches[0].clientY;SWY=y-$('#sheet').getBoundingClientRect().top<80?y:null},{passive:true});
+$('#sheet').addEventListener('touchend',e=>{if(SWY!==null&&e.changedTouches[0].clientY-SWY>70)closeSheet();SWY=null},{passive:true});
 function openPicker(){
   if(!S.items.length){openSheet(`<h2>Clóset vacío</h2><p style="color:var(--mute)">Agrega prendas para elegir una base.</p><button class="btn" onclick="closeSheet();go('closet')">Ir al clóset</button>`);return}
   openSheet(`<h2>Elige tu prenda base</h2>${GROUPS.map(g=>{const l=S.items.filter(i=>i.cat===g.cat);return l.length?`<label class="f">${g.n}</label><div class="rowgrid">${l.map(i=>`<button class="cl ${g.cat==='calzado'||g.cat==='accesorio'?'shelf':'rail'}" onclick="setCtl('anchor','${i.id}');closeSheet()">${g.cat==='calzado'||g.cat==='accesorio'?'':HANGER}<div class="garm">${garm(i)}</div>${g.cat==='calzado'||g.cat==='accesorio'?'<div class="board"></div>':''}<div class="nm">${esc(itemName(i))}</div></button>`).join('')}</div>`:''}).join('')}

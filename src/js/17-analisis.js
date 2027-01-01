@@ -37,6 +37,7 @@ async function analyzeAll(){
   if(ANA)return;ANA=true;let ch=0;
   try{for(const i of S.items.slice()){
     if(i.ok||(i.an&&i.fab))continue;
+    while(document.body.classList.contains('sheet-open'))await sleep(800);
     const im=imgOf(i);if(!i.fab&&im){try{i.fab=await guessFab(await onWhite(im),i.sub)}catch(e){console.warn(e)}}
     analyzeItem(i);i.an=1;ch++;await sleep(40)}
   if(ch){save();S.results=[];S.prof=null;if(!document.body.classList.contains('sheet-open'))render()}}catch(e){console.warn(e)}
