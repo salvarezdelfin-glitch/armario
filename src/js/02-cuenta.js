@@ -46,7 +46,7 @@ async function pullAll(){
     if(newer){try{localStorage.setItem(KEY+'_prev',JSON.stringify(dataObj()))}catch(e){}applyData(cd);S.prof=null;S.results=[];S.seen=[];try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){}render()}
     await pullImgs();
     await syncUp(!cd||(S.t||0)>(cd._t||0));
-    setTimeout(()=>cleanPhotos().then(analyzeAll),600);
+    setTimeout(()=>cleanPhotos().then(applyErase).then(analyzeAll),600);
   }catch(e){setSync('off')}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SESS&&Date.now()-SYN.lp>30000){SYN.lp=Date.now();pullAll()}});

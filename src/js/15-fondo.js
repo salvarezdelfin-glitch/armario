@@ -112,3 +112,40 @@ function defringe(a,w,h){
     fr=[];for(const [j,m] of next){a[j*4]=m[0]/m[3];a[j*4+1]=m[1]/m[3];a[j*4+2]=m[2]/m[3];done[j]=1;fr.push(j)}}
   for(let i=0;i<N;i++)a[i*4+3]=d[i]<=E?0:d[i]===E+1?Math.min(a[i*4+3],150):a[i*4+3];
 }
+
+/* borrar un pedazo de fondo que quedó pegado: desde un punto se quita la mancha del mismo color.
+   fx y fy van de 0 a 1 sobre la foto. No deja borrar algo grande (eso sería la prenda). */
+function erasePoint(a,w,h,fx,fy,tol){
+  const N=w*h,x0=Math.min(w-1,Math.max(0,Math.floor(fx*w))),y0=Math.min(h-1,Math.max(0,Math.floor(fy*h))),s=y0*w+x0;
+  if(a[s*4+3]<60)return 0;let op=0;for(let i=0;i<N;i++)if(a[i*4+3]>=60)op++;
+  const c=[a[s*4],a[s*4+1],a[s*4+2]],near=i=>{const r=a[i*4]-c[0],g=a[i*4+1]-c[1],b=a[i*4+2]-c[2];return Math.sqrt((2*r*r+4*g*g+3*b*b)/9)<(tol||42)};
+  const seen=new Uint8Array(N),st=new Int32Array(N),comp=[];let sp=0;st[sp++]=s;seen[s]=1;
+  while(sp){const i=st[--sp],x=i%w,y=(i/w)|0;comp.push(i);if(comp.length>op*.08)return -1;
+    for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(j>=0&&!seen[j]&&a[j*4+3]>=60&&near(j)){seen[j]=1;st[sp++]=j}}
+  const gone=new Set(comp);for(const i of comp){const x=i%w,y=(i/w)|0;for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(j>=0)gone.add(j)}
+  for(const i of gone)a[i*4+3]=0;return comp.length;
+}
+async function eraseUrl(url,pts){
+  const im=await loadUrl(url),c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,c.width,c.height);let n=0,big=false;for(const p of pts){const r=erasePoint(d.data,c.width,c.height,p[0],p[1],p[2]);if(r>0)n++;if(r<0)big=true}
+  if(!n)return {url:null,big};g.putImageData(d,0,0);let out=c.toDataURL("image/webp",.94);if(!out.startsWith("data:image/webp"))out=c.toDataURL("image/png");return {url:out,big};
+}
+function replacePhoto(it,out){const old=imgOf(it);if(!IMG["o_"+it.id])putImg("o_"+it.id,old);if(putImg(it.id,out))it.img="";else it.img=out;it.iv=Date.now();ivMark(it.id,it.iv)}
+/* marcas que vienen guardadas en la prenda: se aplican una sola vez */
+async function applyErase(){
+  if(!DB)return;let n=0;
+  for(const t of S.items.filter(i=>i.erase&&i.erase.length&&imgOf(i))){
+    while(document.body.classList.contains("sheet-open"))await sleep(800);
+    try{const old=imgOf(t),r=await eraseUrl(old,t.erase),it=byId(t.id);if(!it||imgOf(it)!==old)continue;if(r.url){replacePhoto(it,r.url);n++}delete it.erase;save()}catch(e){console.warn(e)}
+  }
+  if(n&&!document.body.classList.contains("sheet-open"))render();
+}
+/* a mano: en la ficha, "Borrar un pedazo" y tocar lo que sobra */
+function eraseMode(id){
+  const box=$("#sheet .itimg"),im=box&&box.querySelector("img");if(!im)return;box.classList.add("erasing");toast("Toca el pedazo que sobra");
+  im.onclick=async ev=>{const r=im.getBoundingClientRect(),k=Math.min(r.width/im.naturalWidth,r.height/im.naturalHeight),W=im.naturalWidth*k,H=im.naturalHeight*k;
+    const fx=(ev.clientX-r.left-(r.width-W)/2)/W,fy=(ev.clientY-r.top-(r.height-H)/2)/H;if(fx<0||fy<0||fx>1||fy>1)return;
+    const it=byId(id);if(!it)return;const res=await eraseUrl(imgOf(it),[[fx,fy]]);if(!res.url){toast(res.big?"Eso es parte de la prenda":"Ahí no hay nada que borrar");return}
+    replacePhoto(it,res.url);save();im.src=res.url;render()};
+}
+function eraseUndo(id){const it=byId(id),old=IMG["o_"+id];if(!it||!old){toast("No hay nada que deshacer");return}if(putImg(id,old))it.img="";else it.img=old;it.iv=Date.now();ivMark(id,it.iv);save();render();openItem(id)}

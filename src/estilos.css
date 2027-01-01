@@ -384,3 +384,5 @@ nav{background:rgba(255,255,255,.94)}nav button.on::before{background:var(--ink)
 .shx{position:sticky;top:0;height:0;z-index:5;display:flex;justify-content:flex-end}
 .shx button{flex:0 0 auto;width:42px;height:42px;margin-top:-12px;margin-right:-6px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:17px;cursor:pointer}
 .sheet h2{padding-right:46px}
+.itlooks{margin:12px 0 4px}.itlooks b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}.itlooks p{margin:2px 0 10px}
+.itfix{display:flex;gap:8px;justify-content:center;margin-top:12px}.itimg.erasing{outline:2px dashed var(--acc);cursor:crosshair}.itimg.erasing img{cursor:crosshair}

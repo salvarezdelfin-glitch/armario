@@ -23,9 +23,11 @@ function openItem(id){
   const i=byId(id);if(!i)return;const k=SUBS[i.sub].cat,slot=slotOf(i)==='vest'?'top':slotOf(i);
   const info=[i.color,i.ok&&FAB[i.fab]?FAB[i.fab][0]:''].filter(Boolean);
   openSheet(`<h2>${esc(itemName(i))}</h2><div class="itimg">${garm(i)}</div>
+    ${i.looks&&i.looks.length?`<div class="itlooks"><b>Sirve para</b><p>${i.looks.map(esc).join(" · ")}</p>${i.tip?`<b>Cómo usarla</b><p>${esc(i.tip)}</p>`:''}</div>`:''}
     <div class="chips itinfo">${info.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>
     ${k==='accesorio'?'':`<button class="btn" onclick="armWith('${i.id}','${slot}')">Armar look</button>`}
-    <div class="row2" style="margin-top:8px"><button class="btn ghost sm" onclick="openEdit('${i.id}')">Editar</button>${i.cut&&k!=='accesorio'?`<button class="btn ghost sm" onclick="openTry({${slotOf(i)}:{id:'${i.id}'}})">Probar en mi foto</button>`:''}${backOf(i)?`<button class="btn ghost sm" onclick="itemFlip('${i.id}',this)">Ver atrás</button>`:''}</div>`);
+    <div class="row2" style="margin-top:8px"><button class="btn ghost sm" onclick="openEdit('${i.id}')">Editar</button>${i.cut&&k!=='accesorio'?`<button class="btn ghost sm" onclick="openTry({${slotOf(i)}:{id:'${i.id}'}})">Probar en mi foto</button>`:''}${backOf(i)?`<button class="btn ghost sm" onclick="itemFlip('${i.id}',this)">Ver atrás</button>`:''}</div>
+    ${i.cut?`<div class="itfix"><button class="mini" onclick="eraseMode('${i.id}')">Borrar un pedazo</button>${IMG['o_'+i.id]?`<button class="mini" onclick="eraseUndo('${i.id}')">Deshacer</button>`:''}</div>`:''}`);
 }
 function itemFlip(id,b){const el=$('#sheet .itimg img'),i=byId(id);if(!el||!i)return;const back=el.dataset.b!=='1';el.src=back?backOf(i):imgOf(i);el.dataset.b=back?'1':'';b.textContent=back?'Ver frente':'Ver atrás'}
 function armWith(id,slot){PB.sel={[slot]:id};PB.lock={[slot]:true};PB.open='';S.prof=null;pbFill();closeSheet();if(isWide()&&S.tab==='closet')render();else go('probar')}
