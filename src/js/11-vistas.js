@@ -130,7 +130,7 @@ function render(){
   document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.tab;b.classList.toggle('on',t===S.tab);b.innerHTML=svg(t,1.5)+NAVL[t]});
   $('#date').textContent=new Date().toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'');
   $('#cnt').textContent=S.tab==='favs'?`${S.favs.length} guardados`:`${S.items.length} prendas`;
-  try{$('#main').innerHTML=S.tab==='gen'?genView():S.tab==='closet'?closetView():S.tab==='ideas'?ideasView():favsView()}
+  try{$('#main').innerHTML=S.tab==='gen'?genView():S.tab==='closet'?closetPage():S.tab==='ideas'?ideasView():favsView()}
   catch(e){console.error(e);$('#main').innerHTML='<div class="empty"><h2>Algo salió mal</h2>No te preocupes: tu ropa está a salvo. Recarga la página para continuar.<button class="btn" onclick="location.reload()">Recargar</button></div>'}
 }
 function go(t){S.tab=t;render();window.scrollTo(0,0)}

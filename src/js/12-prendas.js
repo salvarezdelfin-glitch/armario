@@ -38,7 +38,7 @@ function drawEdit(){
   <div style="height:10px"></div><button class="btn ghost" onclick="closeSheet()">Cancelar</button>`);
   $('#cat').onchange=e=>{cap();E._userSub=true;E.sub=e.target.value;E._det={sub:E.sub,src:'tú'};E.cat=SUBS[E.sub].cat;if(E._new){E.warm=SUBS[E.sub].w;E.form=SUBS[E.sub].f}drawEdit()};
   const onFile=async e=>{const f=e.target.files[0];if(!f)return;cap();
-    try{const im=await loadImg(f);E._src=scaled(im,560);E.mode='cut';E.tol=2;processPhoto()}catch(err){E._msg='No pude abrir esa foto. Prueba con otra.';drawEdit()}};
+    try{const im=await loadImg(f);E._src=scaled(im,900);E.mode='cut';E.tol=2;processPhoto()}catch(err){E._msg='No pude abrir esa foto. Prueba con otra.';drawEdit()}};
   $('#cam').onchange=onFile;$('#gal').onchange=onFile;$('#multi').onchange=e=>{const fl=[...e.target.files];e.target.value='';batchAdd(fl)};
 }
 function seg(opts,cur,field){return `<div class="chips">${opts.map(([k,l])=>`<button class="chip ${k===cur?'on':''}" onclick="cap();E.${field}=${k};drawEdit()">${l}</button>`).join('')}</div>`}

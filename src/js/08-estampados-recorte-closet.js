@@ -48,26 +48,9 @@ function openMask(fg,w,h){
 /* ---------- maniquí ---------- */
 function manHtml(o){
   if(meGet())return avatarHtml(o)+`<button class="mini" style="margin:8px auto;display:block" onclick="event.stopPropagation();closeSheet();openTry(${esc(JSON.stringify(Object.fromEntries(['top','bottom','shoe','outer','vest'].filter(k=>o[k]&&!o[k].virtual).map(k=>[k,{id:o[k].id}]))))})">Cambiar prendas</button>`;
-  const hex=p=>COL[p.color][0],wide=hasB('Hombros anchos')?8:0,leg=hasB('Piernas anchas')?4:0;
-  const defs=[];const fill=p=>{if(!p.pat)return hex(p);const id='p'+p.id.replace(/\W/g,'')+defs.length,c=lum(hex(p))>.55?'rgba(0,0,0,.32)':'rgba(255,255,255,.34)';
-    defs.push(`<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${hex(p)}"/>${p.pat==='estampado'?`<circle cx="3" cy="3" r="2" fill="${c}"/><circle cx="8" cy="8" r="1.4" fill="${c}"/>`:`<rect width="3" height="10" fill="${c}"/>${p.pat==='cuadros'?`<rect width="10" height="3" fill="${c}"/>`:''}`}</pattern>`);return `url(#${id})`};
-  const photo=p=>p&&p.cut&&imgOf(p);const imgs=[];const put=(p,x,y,W,H,z)=>imgs.push(`<img src="${imgOf(p)}" alt="${esc(itemName(p))}" style="left:${x/2}%;top:${y/4.4}%;width:${W/2}%;height:${H/4.4}%;z-index:${z}">`);
-  const top=o.top||null,bot=o.bottom||null,v=o.vest||null,out=o.outer||null,sh=o.shoe||null;
-  const L=60-wide,R=140+wide;let s=`<g class="body"><ellipse cx="100" cy="38" rx="22" ry="27"/><rect x="91" y="60" width="18" height="18"/><path d="M${L} 92Q100 70 ${R} 92L${R+16} 206L${R+4} 209L${R-12} 122L126 190L130 216H70L74 190L${L+12} 122L${L-4} 209L${L-16} 206Z"/><path d="M${70-leg} 214H${130+leg}L${122+leg} 392H108L100 254L92 392H${78-leg}Z"/><path d="M${78-leg} 390h16v22h-24zM${106} 390h16l${8+leg} 22h-24z"/></g>`;
-  if(bot){if(photo(bot))put(bot,52-leg,196,96+leg*2,bot.sub==='short'?100:204,1);
-    else{const short=['short','falda'].includes(bot.sub),w=bot.fit===2?8:bot.fit===0?-3:2,y=short?290:392;
-      s+=bot.sub==='falda'?`<path fill="${fill(bot)}" d="M72 196H128L146 300H54Z"/>`:`<path fill="${fill(bot)}" d="M${70-leg} 196H${130+leg}L${122+leg+w} ${y}H${104}L100 250L96 ${y}H${78-leg-w}Z"/>`}}
-  if(v){if(photo(v))put(v,46,82,108,240,2);else s+=`<path fill="${fill(v)}" d="M${L+10} 84Q100 96 ${R-10} 84L126 180L150 330H50L74 180Z"/>`}
-  if(top&&!v){const short=['playera','polo','tank','topdep','crop'].includes(top.sub);
-    if(photo(top))put(top,36-wide,70,128+wide*2,146,3);
-    else{const sl=top.sub==='tank'||top.sub==='topdep'?'':short?`L${R+9} 146L${R-6} 150`:`L${R+16} 204L${R+3} 207L${R-10} 130`,sr=top.sub==='tank'||top.sub==='topdep'?'':short?`L${L+6} 150L${L-9} 146`:`L${L+10} 130L${L-3} 207L${L-16} 204`;
-      s+=`<path fill="${fill(top)}" d="M${L} 90Q80 80 89 78Q100 92 111 78Q120 80 ${R} 90${sl}L127 ${top.sub==='crop'?170:214}H73${sr}Z"/>`}}
-  let side='';
-  if(out){if(photo(out))side=`<div class="mout">${sw(out)}<small>Capa: ${esc(itemName(out))}</small></div>`;
-    else{const long=['abrigo','trench'].includes(out.sub)?300:218;s+=`<path fill="${fill(out)}" stroke="rgba(127,127,127,.5)" d="M${L-2} 89L88 78L86 ${long}H${68}L${L+12} 130L${L-4} 208L${L-18} 204ZM${R+2} 89L112 78L114 ${long}H132L${R-12} 130L${R+4} 208L${R+18} 204Z"/>`}}
-  if(sh){if(photo(sh))put(sh,48-leg,380,104+leg*2,54,4);
-    else s+=`<path fill="${fill(sh)}" stroke="rgba(127,127,127,.6)" d="M${70-leg} ${sh.sub==='botas'?380:396}h24v${sh.sub==='botas'?38:22}H${58-leg}q0-12 ${12}-16zM106 ${sh.sub==='botas'?380:396}h24v10q14 4 ${12+leg} 12H106Z"/>`}
-  return `<div class="manwrap"><div class="man"><svg viewBox="0 0 200 440" aria-hidden="true"><defs>${defs.join('')}</defs>${s}</svg>${imgs.join('')}</div>${side}</div><div class="fnames">${[out,top||v,bot,sh].filter(Boolean).map(p=>esc(itemName(p))).join(' · ')}</div>`;
+  const pc=(p,k)=>p?`<div class="lk-${k}${p.sub==='short'||p.sub==='falda'?' corto':''}">${p.cut&&imgOf(p)?`<img src="${imgOf(p)}" alt="${esc(itemName(p))}">`:garm(p)}</div>`:'';
+  const top=o.vest||o.top,mine=Object.fromEntries(['top','bottom','shoe','outer','vest'].filter(k=>o[k]&&!o[k].virtual).map(k=>[k,{id:o[k].id}]));
+  return `<div class="look${o.outer?' capa':''}">${pc(o.outer,'out')}<div class="lk-col">${pc(top,'top')}${pc(o.vest?null:o.bottom,'bot')}${pc(o.shoe,'shoe')}</div></div><div class="fnames">${[o.outer,top,o.vest?null:o.bottom,o.shoe].filter(Boolean).map(p=>esc(itemName(p))).join(' · ')}</div><button class="mini" style="margin:8px auto;display:block" onclick="event.stopPropagation();closeSheet();openTry(${esc(JSON.stringify(mine))})">Ponérmelo yo</button>`;
 }
 function openMan(i){const r=S.results[i];if(!r)return;openSheet(`<h2>${esc(r.title||'Tu look')}</h2>${manHtml(r.o)}<button class="btn ghost" style="margin-top:12px" onclick="closeSheet()">Cerrar</button>`)}
 /* ---------- clóset de boutique ---------- */

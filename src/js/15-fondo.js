@@ -35,18 +35,18 @@ function putImg(k,v){IMG[k]=v;return idbPut(k,v)}
 
 /* ---------- limpiar el fondo de las fotos que ya estaban ---------- */
 var CLEANING=false;
-function padWhite(url){return loadUrl(url).then(im=>{const p=Math.round(Math.max(im.width,im.height)*.08),c=document.createElement('canvas');c.width=im.width+p*2;c.height=im.height+p*2;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,p,p);return c})}
+function padWhite(url){return loadUrl(url).then(im=>{const k=Math.max(1,Math.min(2,760/Math.max(im.width,im.height))),W=Math.round(im.width*k),H=Math.round(im.height*k),p=Math.round(Math.max(W,H)*.08),c=document.createElement('canvas');c.width=W+p*2;c.height=H+p*2;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,p,p,W,H);return c})}
 function loadUrl(u){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u})}
 async function cleanPhotos(){
-  if(CLEANING||!DB)return;const todo=S.items.filter(i=>!i.ai&&imgOf(i));if(!todo.length)return;
+  if(CLEANING||!DB)return;const todo=S.items.filter(i=>(i.ai||0)<2&&imgOf(i));if(!todo.length)return;
   CLEANING=true;let n=0;
   try{
     await segLoad();toast('Limpiando el fondo de tus fotos…');
     for(const t of todo){
       const old=imgOf(t);const c=await padWhite(old);const mask=await segMask(c);SHAPE=null;const res=cutout(c,2,mask);
       const it=byId(t.id);if(!it||imgOf(it)!==old)continue;
-      if(res){idbPut('o_'+it.id,old);if(putImg(it.id,res))it.img='';else it.img=res;it.cut=true;it.iv=Date.now();ivMark(it.id,it.iv);n++}
-      it.ai=1;save();if(S.tab==='closet'&&!document.body.classList.contains('sheet-open'))render();await sleep(60);
+      if(res){if(!IMG['o_'+it.id])putImg('o_'+it.id,old);if(putImg(it.id,res))it.img='';else it.img=res;it.cut=true;it.iv=Date.now();ivMark(it.id,it.iv);n++}
+      it.ai=2;save();if(S.tab==='closet'&&!document.body.classList.contains('sheet-open'))render();await sleep(60);
     }
     render();if(n)toast('Listo, limpié '+n+' foto'+(n>1?'s':''));
   }catch(e){console.warn(e)}
@@ -66,3 +66,30 @@ function backHtml(){
   return `<label class="f">Parte de atrás (opcional)</label>${E._busyBack?'<div class="hint">Quitando el fondo…</div>':b?`<div class="backrow"><img src="${b}" alt="Parte de atrás"><button class="mini" onclick="cap();E._back='';drawEdit()">Quitar</button></div>`:'<div class="hint" style="margin:0 0 8px">Si tiene estampado o algo atrás, súbelo. Si no, déjalo así.</div>'}<button class="btn ghost sm" onclick="$('#bk').click()">${b?'Cambiar foto de atrás':'Agregar foto de atrás'}</button><input type="file" accept="image/*" id="bk" hidden onchange="addBack(this.files[0])">`;
 }
 function flipCard(ev,id){ev.stopPropagation();const i=byId(id),el=ev.target.closest('.gimg').querySelector('.cutimg,.phcard');if(!el||!i)return;const f=el.dataset.back!=='1';const u=f?backOf(i):imgOf(i);if(!u)return;el.dataset.back=f?'1':'';if(el.tagName==='IMG')el.src=u;else el.style.backgroundImage='url('+u+')';ev.target.textContent=f?'Ver frente':'Ver atrás'}
+
+/* quita los restos de fondo que el modelo deja entre brazos, piernas y orillas, y suaviza el borde */
+function despill(a,w,h,bg){
+  const N=w*h,dist=i=>{const r=a[i*4]-bg[0],g=a[i*4+1]-bg[1],b=a[i*4+2]-bg[2];return Math.sqrt((2*r*r+4*g*g+3*b*b)/9)};
+  let op=0,far=0,near=0;for(let i=0;i<N;i++)if(a[i*4+3]>128){op++;const d=dist(i);if(d>60)far++;else if(d<24)near++}
+  if(Math.min(...bg)>=190&&op&&far/op>.6&&near/op<.3){
+    const seen=new Uint8Array(N),st=new Int32Array(N);
+    for(let s=0;s<N;s++){
+      if(seen[s]||a[s*4+3]<=20||dist(s)>=28)continue;
+      let sp=0,n=0,sum=0,out=false;const comp=[];st[sp++]=s;seen[s]=1;
+      while(sp){const i=st[--sp],x=i%w,y=(i/w)|0;comp.push(i);n++;sum+=dist(i);
+        for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1]){
+          if(j<0||a[j*4+3]<=20){out=true;continue}
+          if(!seen[j]&&dist(j)<28){seen[j]=1;st[sp++]=j}}}
+      const mean=sum/n;
+      if((out&&n>N*.0004&&mean<14)||(n>N*.004&&mean<7))for(const i of comp)a[i*4+3]=0;
+    }
+    /* halo claro de la orilla */
+    for(let pass=0;pass<3;pass++){const kill=[];
+      for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(a[i*4+3]<=20)continue;if((a[(i-1)*4+3]<=20||a[(i+1)*4+3]<=20||a[(i-w)*4+3]<=20||a[(i+w)*4+3]<=20)&&dist(i)<90)kill.push(i)}
+      for(const i of kill)a[i*4+3]=0}
+  }
+  /* borde suave en vez de dientes */
+  const r=Math.max(1,Math.round(Math.max(w,h)/450)),src=new Uint8Array(N),tmp=new Float32Array(N);for(let i=0;i<N;i++)src[i]=a[i*4+3];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,n=0;for(let k=-r;k<=r;k++){const q=x+k;if(q>=0&&q<w){s+=src[y*w+q];n++}}tmp[y*w+x]=s/n}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,n=0;for(let k=-r;k<=r;k++){const q=y+k;if(q>=0&&q<h){s+=tmp[q*w+x];n++}}const v=s/n;a[(y*w+x)*4+3]=Math.max(0,Math.min(255,(v-128)*1.7+128))}
+}
