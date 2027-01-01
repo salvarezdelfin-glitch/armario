@@ -2390,7 +2390,7 @@ function starter(){
   P.forEach(([name,sub,color,warm,form,fit])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:fit==null?1:fit,img:'',cut:false}));
   save();S.prof=null;render();toast('Listo. Cámbialas por las tuyas cuando quieras')}
 
-var APP_VERSION = "2027-01-01.14";
+var APP_VERSION = "2027-01-01.15";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;
@@ -2603,6 +2603,44 @@ function bodyShape(m){
   if(m.SH<1.08)return 'triangulo';
   return 'recto';
 }
+/* de la cintura para abajo no hace falta el detector de poses (necesita ver el torso): se mide la silueta recortada */
+function measureLegs(mask,w,h){
+  const rows=[];let minX=w,maxX=0,top=-1,bot=-1;
+  for(let y=0;y<h;y++){const r=[];for(let x=0;x<w;){if(mask[y*w+x]){let b=x;while(b<w&&mask[y*w+b])b++;if(b-x>w*.015)r.push({a:x,b:b-1,y,n:b-x});x=b}else x++}
+    rows.push(r);if(r.length){if(top<0)top=y;bot=y;for(const s of r){minX=Math.min(minX,s.a);maxX=Math.max(maxX,s.b)}}}
+  const no={err:'No pude medir tus piernas. Toma la foto de frente, de la cintura a los pies, con fondo liso.'};
+  const H=bot-top,W=maxX-minX;if(top<0||H<h*.35||H<W*1.3)return no;
+  /* alturas fijas de cintura a pies: así funciona aunque los muslos se toquen (ahí cada pierna es la mitad) */
+  const big=y=>(rows[y]||[]).filter(s=>s.n>W*.08).sort((p,q)=>q.n-p.n).slice(0,2).sort((p,q)=>p.a-q.a);
+  const leg=f=>{const l=[];for(let k=-4;k<=4;k++){const y=top+Math.round(H*f)+k,t=big(y);if(t.length)l.push({n:t.length===2?(t[0].n+t[1].n)/2:t[0].n/2,a:t[0].a,b:t[t.length-1].b,y})}
+    l.sort((p,q)=>p.n-q.n);return l[l.length>>1]||null};
+  let hip=null;for(let y=top+Math.round(H*.08);y<top+H*.28;y++){const t=big(y);if(!t.length)continue;const r={a:t[0].a,b:t[t.length-1].b,y};r.n=r.b-r.a+1;if(!hip||r.n>hip.n)hip=r}
+  let split=0,tot=0;for(let y=top+Math.round(H*.72);y<top+H*.94;y++){tot++;if(big(y).length===2)split++}
+  const th=leg(.37),kn=leg(.62),an=leg(.9);
+  if(!hip||!th||!kn||!an||split<tot*.5)return no;
+  return {hip,th,kn,TH:th.n/hip.n,taper:an.n/th.n};
+}
+const wideLegs=l=>l.TH>=.5||((BD||S.body||{}).build||[]).includes('Piernas anchas');
+function legTips(l){
+  const wide=wideLegs(l),t=wide?['Pantalón recto, relaxed o ancho que caiga derecho; el skinny te aprieta el muslo.','Telas con cuerpo (mezclilla gruesa, gabardina): no se pegan a la pierna.','Shorts arriba de la rodilla con la boca suelta.']
+    :['Corte recto o slim sin apretar; si usas ancho, que arriba vaya algo más ajustado.','Shorts arriba de la rodilla, no muy anchos.'];
+  t.push(l.taper<.5?'De muslo a tobillo se angosta mucho: un tapered te queda limpio, sin que se amontone abajo.':'Que el pantalón termine justo en el zapato, sin amontonarse.');
+  return t;
+}
+async function scanLegs(f){
+  if(!f)return;bodyCap();SCAN={busy:1};drawBody();
+  try{
+    const src=scaled(await loadImg(f),720),a=await segMask(src),w=src.width,h=src.height,mask=new Uint8Array(w*h);
+    for(let i=0;i<w*h;i++)mask[i]=a[i]>127?1:0;
+    const m=measureLegs(mask,w,h);
+    if(m.err)SCAN={err:m.err};else{
+      BD.legs={TH:+m.TH.toFixed(2),taper:+m.taper.toFixed(2)};
+      BD.build=BD.build||[];if(m.TH>=.5&&!BD.build.includes('Piernas anchas'))BD.build.push('Piernas anchas');
+      SCAN={legs:1,img:siluHtml(mask,w,h,{sh:m.hip,waist:m.th,hip:m.kn})};
+    }
+  }catch(e){console.warn(e);SCAN={err:'No pude analizar la foto. Revisa tu internet (la primera vez descarga el analizador) e intenta de nuevo.'}}
+  if($('#scanbox'))drawBody();
+}
 function siluHtml(mask,w,h,m){
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);
   for(let i=0;i<w*h;i++){const o=i*4;d.data[o]=d.data[o+1]=d.data[o+2]=150;d.data[o+3]=mask[i]>.5?255:0}g.putImageData(d,0,0);
@@ -2614,7 +2652,7 @@ async function scanBody(f){
   try{
     const P=await poseLoad();const src=scaled(await loadImg(f),720);const res=P.detect(src);
     const lm=res.landmarks&&res.landmarks[0],sm=res.segmentationMasks&&res.segmentationMasks[0];
-    if(!lm||!sm){SCAN={err:'No encontré a una persona de cuerpo completo en la foto.'}}
+    if(!lm||!sm||[11,12].some(i=>lm[i].visibility<.5||lm[i].y<.02)){if(res.close)res.close();return scanLegs(f)}
     else{const w=sm.width,h=sm.height,mask=Float32Array.from(sm.getAsFloat32Array());const m=measureBody(lm,mask,w,h);
       if(m.err)SCAN={err:m.err};else{const k=bodyShape(m);SCAN={k,img:siluHtml(mask,w,h,m)};
         BD.shape=k;BD.ratios={SH:+m.SH.toFixed(2),WS:+m.WS.toFixed(2),TH:+m.TH.toFixed(2),leg:+m.leg.toFixed(2)};
@@ -2629,8 +2667,10 @@ function scanHtml(){
   return `<div id="scanbox" class="dna" style="margin:12px 0"><b>Analízame con una foto</b>
   <div class="hint" style="margin:6px 0">De frente, cuerpo completo, en boxers o shorts, brazos un poco separados, fondo liso, celular a la altura de la cintura. La foto se analiza en este dispositivo y no se guarda ni se sube; solo guardo las proporciones.</div>
   <div class="row2"><button class="btn sm" onclick="$('#bsc').click()">Tomar foto</button><button class="btn ghost sm" onclick="$('#bsg').click()">De galería</button></div>
+  <button class="btn ghost sm" style="margin-top:8px;width:100%" onclick="$('#bsl').click()">Solo piernas (cintura para abajo)</button><input type="file" accept="image/*" id="bsl" hidden onchange="scanLegs(this.files[0]);this.value=''">
   <input type="file" accept="image/*" capture="environment" id="bsc" hidden onchange="scanBody(this.files[0]);this.value=''"><input type="file" accept="image/*" id="bsg" hidden onchange="scanBody(this.files[0]);this.value=''">
-  ${s.busy?'<div class="hint">Analizando… la primera vez tarda un poco.</div>':''}${s.err?`<div class="hint" style="color:var(--acc,#ff5a2c)">${s.err}</div>`:''}${s.img?`<img class="silu" src="${s.img}" alt="Tu silueta con las medidas de hombros, cintura y cadera">`:''}
+  ${s.busy?'<div class="hint">Analizando… la primera vez tarda un poco.</div>':''}${s.err?`<div class="hint" style="color:var(--acc,#ff5a2c)">${s.err}</div>`:''}${s.img?`<img class="silu" src="${s.img}" alt="Tu silueta con las líneas que medí">`:''}
+  ${BD.legs?`<label class="f">Tus piernas${wideLegs(BD.legs)?': anchas':''}</label><ul class="tips">${legTips(BD.legs).map(t=>`<li>${t}</li>`).join('')}</ul><div class="hint">Es una estimación por la silueta. Toca Guardar abajo para que cuente en tus looks.</div>`:''}
   ${k&&SHAPES[k]?`<label class="f">Tu tipo de cuerpo: ${SHAPES[k][0]}</label><ul class="tips">${SHAPES[k][1].map(t=>`<li>${t}</li>`).join('')}${r&&r.leg<.52?'<li>Torso largo respecto a las piernas: tiro medio o alto y chamarras cortas.</li>':''}</ul><div class="hint">Hombros/cadera ${r?r.SH:''} · cintura/hombros ${r?r.WS:''}. Es una estimación de proporciones (no mide peso ni grasa); si algo no cuadra, corrígelo abajo.</div>`:''}</div>`;
 }
 function knowHtml(){
