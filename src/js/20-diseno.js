@@ -34,7 +34,7 @@ function armWith(id,slot){PB.sel={[slot]:id};PB.lock={[slot]:true};PB.open='';S.
 function looksPage(){
   const saved=S.lmode==='saved';
   return `<div class="seg pbseg"><button class="${saved?'':'on'}" onclick="S.lmode='';render()"><b>Hoy</b></button><button class="${saved?'on':''}" onclick="S.lmode='saved';render()"><b>Guardados</b></button></div>`+
-    (saved?savedHtml()+outfitsHtml()+agendaHtml():genView());
+    (saved?savedHtml()+outfitsHtml():hoyPage());
 }
 function yoPage(){
   return `<div class="sec"><button class="btn" onclick="openTry({})">${meGet()?'Mi maniquí':'Subir mi foto de maniquí'}</button></div>`+

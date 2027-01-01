@@ -386,3 +386,17 @@ nav{background:rgba(255,255,255,.94)}nav button.on::before{background:var(--ink)
 .sheet h2{padding-right:46px}
 .itlooks{margin:12px 0 4px}.itlooks b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}.itlooks p{margin:2px 0 10px}
 .itfix{display:flex;gap:8px;justify-content:center;margin-top:12px}.itimg.erasing{outline:2px dashed var(--acc);cursor:crosshair}.itimg.erasing img{cursor:crosshair}
+
+.lctx{margin:0 0 14px}.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.chips.scroll .chip{flex:0 0 auto}.chips.scroll::-webkit-scrollbar{display:none}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.lcard{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--surface2);border:0;border-radius:16px;padding:12px 6px;cursor:pointer;color:var(--ink);font:inherit;min-width:0}
+.lcard small{font-size:12px;font-weight:600;line-height:1.25;text-align:center}
+.lstack{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:250px}
+.ls{display:flex;justify-content:center;width:100%;height:78px}.ls.calzado{height:58px}.ls.bottom{height:104px}
+.ls img,.ls .flat{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.16))}.ls .phcard{width:64px;height:100%}
+.lbig{background:var(--surface2);border-radius:18px;padding:14px}.lbig .ls{height:130px}.lbig .ls.bottom{height:180px}.lbig .ls.calzado{height:72px}
+.lnames{font-size:13px;color:var(--mute);text-align:center}.itlooks ul{margin:6px 0 14px;padding-left:18px}.itlooks li{margin-bottom:6px}
+.week{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.week::-webkit-scrollbar{display:none}
+.wd{flex:0 0 78px;background:none;border:1px solid var(--line);border-radius:14px;padding:8px 4px;color:var(--ink);font:inherit;cursor:pointer}.wd.done{background:var(--surface2)}
+.wd b{display:block;font-size:11px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wd span{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:112px;justify-content:center;color:var(--mute);font-size:22px}
+.wd i{display:flex;justify-content:center;height:36px;width:100%}.wd i img,.wd i .flat{height:100%;width:auto;max-width:100%;object-fit:contain}

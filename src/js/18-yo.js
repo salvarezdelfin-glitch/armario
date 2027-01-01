@@ -43,12 +43,12 @@ function openTry(o){
   if(!meGet()){openSheet(`<h2>Mi maniquí</h2><p class="hint">Sube una foto tuya de frente, de cuerpo completo, con ropa pegada (por ejemplo shorts y playera sin mangas), brazos un poco separados y fondo liso. Con ella te pruebo la ropa. Se guarda solo en este dispositivo: no se sube.</p><button class="btn" onclick="$('#mef').click()">Elegir mi foto</button>${meInput()}<button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Cerrar</button>`);return}
   drawTryOn();
 }
-function wear(id){const p=byId(id);if(!p)return;const k=slotOf(p);if(TRY_ON[k]===id){delete TRY_ON[k];TSEL=null}else{TRY_ON[k]=id;TSEL=id;if(k==='vest'){delete TRY_ON.top;delete TRY_ON.bottom}else if(k==='top'||k==='bottom')delete TRY_ON.vest}drawTryOn()}
+function tryWear(id){const p=byId(id);if(!p)return;const k=slotOf(p);if(TRY_ON[k]===id){delete TRY_ON[k];TSEL=null}else{TRY_ON[k]=id;TSEL=id;if(k==='vest'){delete TRY_ON.top;delete TRY_ON.bottom}else if(k==='top'||k==='bottom')delete TRY_ON.vest}drawTryOn()}
 function adj(ds,dy){if(!TSEL)return;S.fitAdj=S.fitAdj||{};const j=S.fitAdj[TSEL]||{s:1,y:0};S.fitAdj[TSEL]={s:Math.max(.5,Math.min(1.8,+(j.s+ds).toFixed(2))),y:Math.max(-.6,Math.min(.6,+(j.y+dy).toFixed(2)))};save();drawTryOn()}
 function drawTryOn(){
   const o={};for(const k in TRY_ON){const p=byId(TRY_ON[k]);if(p)o[k]=p}
   const sc=$('#sheet').scrollTop,keep=[...document.querySelectorAll('#sheet .strip')].map(e=>e.scrollLeft);
-  const rows=[['top','Arriba'],['capa','Capas'],['bottom','Abajo'],['calzado','Calzado'],['vestido','Vestidos']].map(([c,n])=>{const l=S.items.filter(i=>i.cat===c&&i.cut&&imgOf(i));return l.length?`<label class="f">${n}</label><div class="strip">${l.map(i=>`<button class="${Object.values(TRY_ON).includes(i.id)?'on':''}" onclick="wear('${i.id}')" aria-label="${esc(itemName(i))}"><img src="${imgOf(i)}" alt=""></button>`).join('')}</div>`:''}).join('');
+  const rows=[['top','Arriba'],['capa','Capas'],['bottom','Abajo'],['calzado','Calzado'],['vestido','Vestidos']].map(([c,n])=>{const l=S.items.filter(i=>i.cat===c&&i.cut&&imgOf(i));return l.length?`<label class="f">${n}</label><div class="strip">${l.map(i=>`<button class="${Object.values(TRY_ON).includes(i.id)?'on':''}" onclick="tryWear('${i.id}')" aria-label="${esc(itemName(i))}"><img src="${imgOf(i)}" alt=""></button>`).join('')}</div>`:''}).join('');
   openSheet(`<h2>Pruébatelo</h2>${avatarHtml(o,TSEL)}
   ${TSEL&&byId(TSEL)?`<div class="hint">Ajusta ${esc(itemName(byId(TSEL)))}:</div><div class="chips"><button class="chip" onclick="adj(.06,0)">Más grande</button><button class="chip" onclick="adj(-.06,0)">Más chica</button><button class="chip" onclick="adj(0,-.04)">Subir</button><button class="chip" onclick="adj(0,.04)">Bajar</button></div>`:'<div class="hint">Toca una prenda para ponértela. Vuelve a tocarla para quitarla.</div>'}
   ${rows}

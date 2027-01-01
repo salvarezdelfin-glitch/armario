@@ -9,7 +9,7 @@ function planWeek(){
   for(let d=0;d<7;d++){
     const iso=addDays(today(),d);if(S.plan[iso])continue;const wd=new Date(iso+'T12:00:00').getDay();
     S.ctl.occ=(wd===0||wd===6)?WK.end:WK.work;S.seen=[];if(generate(false)!=='ok')continue;
-    const r=S.results.find(x=>!used.has(keyOf(x.o)))||S.results[0];if(!r)continue;used.add(keyOf(r.o));S.plan[iso]={ids:idsOfLook(r),title:r.title||'',done:false};n++;
+    const rep=x=>[x.o.top,x.o.bottom,x.o.vest].filter(Boolean).reduce((n,p)=>n+(used.has(p.id)?1:0),0);const r=S.results.slice().sort((a,b)=>rep(a)-rep(b))[0];if(!r)continue;[r.o.top,r.o.bottom,r.o.vest].filter(Boolean).forEach(p=>used.add(p.id));S.plan[iso]={ids:idsOfLook(r),title:r.title||'',done:false};n++;
   }
   S.ctl.occ=keep.occ;S.ctl.anchor=keep.a;S.results=keep.res;S.seen=keep.seen;save();closeSheet();render();toast(n?'Planeé '+n+' día'+(n>1?'s':''):'No pude armar días: falta ropa o ya estaban planeados');
 }

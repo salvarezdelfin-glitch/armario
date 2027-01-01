@@ -399,6 +399,20 @@ nav{background:rgba(255,255,255,.94)}nav button.on::before{background:var(--ink)
 .sheet h2{padding-right:46px}
 .itlooks{margin:12px 0 4px}.itlooks b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}.itlooks p{margin:2px 0 10px}
 .itfix{display:flex;gap:8px;justify-content:center;margin-top:12px}.itimg.erasing{outline:2px dashed var(--acc);cursor:crosshair}.itimg.erasing img{cursor:crosshair}
+
+.lctx{margin:0 0 14px}.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.chips.scroll .chip{flex:0 0 auto}.chips.scroll::-webkit-scrollbar{display:none}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.lcard{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--surface2);border:0;border-radius:16px;padding:12px 6px;cursor:pointer;color:var(--ink);font:inherit;min-width:0}
+.lcard small{font-size:12px;font-weight:600;line-height:1.25;text-align:center}
+.lstack{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:250px}
+.ls{display:flex;justify-content:center;width:100%;height:78px}.ls.calzado{height:58px}.ls.bottom{height:104px}
+.ls img,.ls .flat{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.16))}.ls .phcard{width:64px;height:100%}
+.lbig{background:var(--surface2);border-radius:18px;padding:14px}.lbig .ls{height:130px}.lbig .ls.bottom{height:180px}.lbig .ls.calzado{height:72px}
+.lnames{font-size:13px;color:var(--mute);text-align:center}.itlooks ul{margin:6px 0 14px;padding-left:18px}.itlooks li{margin-bottom:6px}
+.week{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.week::-webkit-scrollbar{display:none}
+.wd{flex:0 0 78px;background:none;border:1px solid var(--line);border-radius:14px;padding:8px 4px;color:var(--ink);font:inherit;cursor:pointer}.wd.done{background:var(--surface2)}
+.wd b{display:block;font-size:11px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wd span{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:112px;justify-content:center;color:var(--mute);font-size:22px}
+.wd i{display:flex;justify-content:center;height:36px;width:100%}.wd i img,.wd i .flat{height:100%;width:auto;max-width:100%;object-fit:contain}
 </style>
 </head>
 <body>
@@ -1164,7 +1178,7 @@ function planWeek(){
   for(let d=0;d<7;d++){
     const iso=addDays(today(),d);if(S.plan[iso])continue;const wd=new Date(iso+'T12:00:00').getDay();
     S.ctl.occ=(wd===0||wd===6)?WK.end:WK.work;S.seen=[];if(generate(false)!=='ok')continue;
-    const r=S.results.find(x=>!used.has(keyOf(x.o)))||S.results[0];if(!r)continue;used.add(keyOf(r.o));S.plan[iso]={ids:idsOfLook(r),title:r.title||'',done:false};n++;
+    const rep=x=>[x.o.top,x.o.bottom,x.o.vest].filter(Boolean).reduce((n,p)=>n+(used.has(p.id)?1:0),0);const r=S.results.slice().sort((a,b)=>rep(a)-rep(b))[0];if(!r)continue;[r.o.top,r.o.bottom,r.o.vest].filter(Boolean).forEach(p=>used.add(p.id));S.plan[iso]={ids:idsOfLook(r),title:r.title||'',done:false};n++;
   }
   S.ctl.occ=keep.occ;S.ctl.anchor=keep.a;S.results=keep.res;S.seen=keep.seen;save();closeSheet();render();toast(n?'Planeé '+n+' día'+(n>1?'s':''):'No pude armar días: falta ropa o ya estaban planeados');
 }
@@ -2376,7 +2390,7 @@ function starter(){
   P.forEach(([name,sub,color,warm,form,fit])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:fit==null?1:fit,img:'',cut:false}));
   save();S.prof=null;render();toast('Listo. Cámbialas por las tuyas cuando quieras')}
 
-var APP_VERSION = "2027-01-01.12";
+var APP_VERSION = "2027-01-01.13";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;
@@ -2763,12 +2777,12 @@ function openTry(o){
   if(!meGet()){openSheet(`<h2>Mi maniquí</h2><p class="hint">Sube una foto tuya de frente, de cuerpo completo, con ropa pegada (por ejemplo shorts y playera sin mangas), brazos un poco separados y fondo liso. Con ella te pruebo la ropa. Se guarda solo en este dispositivo: no se sube.</p><button class="btn" onclick="$('#mef').click()">Elegir mi foto</button>${meInput()}<button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Cerrar</button>`);return}
   drawTryOn();
 }
-function wear(id){const p=byId(id);if(!p)return;const k=slotOf(p);if(TRY_ON[k]===id){delete TRY_ON[k];TSEL=null}else{TRY_ON[k]=id;TSEL=id;if(k==='vest'){delete TRY_ON.top;delete TRY_ON.bottom}else if(k==='top'||k==='bottom')delete TRY_ON.vest}drawTryOn()}
+function tryWear(id){const p=byId(id);if(!p)return;const k=slotOf(p);if(TRY_ON[k]===id){delete TRY_ON[k];TSEL=null}else{TRY_ON[k]=id;TSEL=id;if(k==='vest'){delete TRY_ON.top;delete TRY_ON.bottom}else if(k==='top'||k==='bottom')delete TRY_ON.vest}drawTryOn()}
 function adj(ds,dy){if(!TSEL)return;S.fitAdj=S.fitAdj||{};const j=S.fitAdj[TSEL]||{s:1,y:0};S.fitAdj[TSEL]={s:Math.max(.5,Math.min(1.8,+(j.s+ds).toFixed(2))),y:Math.max(-.6,Math.min(.6,+(j.y+dy).toFixed(2)))};save();drawTryOn()}
 function drawTryOn(){
   const o={};for(const k in TRY_ON){const p=byId(TRY_ON[k]);if(p)o[k]=p}
   const sc=$('#sheet').scrollTop,keep=[...document.querySelectorAll('#sheet .strip')].map(e=>e.scrollLeft);
-  const rows=[['top','Arriba'],['capa','Capas'],['bottom','Abajo'],['calzado','Calzado'],['vestido','Vestidos']].map(([c,n])=>{const l=S.items.filter(i=>i.cat===c&&i.cut&&imgOf(i));return l.length?`<label class="f">${n}</label><div class="strip">${l.map(i=>`<button class="${Object.values(TRY_ON).includes(i.id)?'on':''}" onclick="wear('${i.id}')" aria-label="${esc(itemName(i))}"><img src="${imgOf(i)}" alt=""></button>`).join('')}</div>`:''}).join('');
+  const rows=[['top','Arriba'],['capa','Capas'],['bottom','Abajo'],['calzado','Calzado'],['vestido','Vestidos']].map(([c,n])=>{const l=S.items.filter(i=>i.cat===c&&i.cut&&imgOf(i));return l.length?`<label class="f">${n}</label><div class="strip">${l.map(i=>`<button class="${Object.values(TRY_ON).includes(i.id)?'on':''}" onclick="tryWear('${i.id}')" aria-label="${esc(itemName(i))}"><img src="${imgOf(i)}" alt=""></button>`).join('')}</div>`:''}).join('');
   openSheet(`<h2>Pruébatelo</h2>${avatarHtml(o,TSEL)}
   ${TSEL&&byId(TSEL)?`<div class="hint">Ajusta ${esc(itemName(byId(TSEL)))}:</div><div class="chips"><button class="chip" onclick="adj(.06,0)">Más grande</button><button class="chip" onclick="adj(-.06,0)">Más chica</button><button class="chip" onclick="adj(0,-.04)">Subir</button><button class="chip" onclick="adj(0,.04)">Bajar</button></div>`:'<div class="hint">Toca una prenda para ponértela. Vuelve a tocarla para quitarla.</div>'}
   ${rows}
@@ -2881,13 +2895,78 @@ function armWith(id,slot){PB.sel={[slot]:id};PB.lock={[slot]:true};PB.open='';S.
 function looksPage(){
   const saved=S.lmode==='saved';
   return `<div class="seg pbseg"><button class="${saved?'':'on'}" onclick="S.lmode='';render()"><b>Hoy</b></button><button class="${saved?'on':''}" onclick="S.lmode='saved';render()"><b>Guardados</b></button></div>`+
-    (saved?savedHtml()+outfitsHtml()+agendaHtml():genView());
+    (saved?savedHtml()+outfitsHtml():hoyPage());
 }
 function yoPage(){
   return `<div class="sec"><button class="btn" onclick="openTry({})">${meGet()?'Mi maniquí':'Subir mi foto de maniquí'}</button></div>`+
     personaHtml()+knowHtml()+`<div class="sec"><button class="btn ghost" onclick="openLearn()">Subir outfits para que aprenda</button></div>`+chalHtml()+evoHtml()+inspoHtml()+ideasViewBase()+statsHtml()+
     `<div class="sec"><p class="lbl">Maleta de viaje</p><button class="btn ghost" onclick="openPack()">${S.pack?'Ver mi maleta':'Armar maleta'}</button></div>
     <div class="sec"><p class="lbl">Respaldo y app</p>${installHtml()}<div class="row2"><button class="btn ghost sm" onclick="exportData()">Guardar respaldo</button><button class="btn ghost sm" onclick="importPick()">Restaurar respaldo</button></div></div>`;
+}
+
+/* ---------- Looks: tres opciones para hoy, consejo de asesor y la semana ---------- */
+var LPAGE=0;
+const usedLately=i=>(i.wears||[]).some(d=>String(d)>=addDays(today(),-1));
+const lookPieces=o=>[o.outer,o.vest||o.top,o.vest?null:o.bottom,o.shoe].filter(Boolean);
+/* agrupa los resultados de tres en tres, procurando que no repitan arriba ni abajo */
+function lookTrios(){
+  const rest=S.results.map((r,i)=>({r,i,w:lookPieces(r.o).some(usedLately)?1:0})).sort((a,b)=>a.w-b.w||a.i-b.i),out=[];
+  const key=(x,k)=>x.r.o[k]?x.r.o[k].id:'';
+  while(rest.length){const trio=[rest.shift()];
+    for(let k=0;k<rest.length&&trio.length<3;){const c=rest[k];if(trio.every(t=>['top','bottom','outer'].every(s=>!key(c,s)||key(c,s)!==key(t,s))))trio.push(...rest.splice(k,1));else k++}
+    while(trio.length<3&&rest.length)trio.push(rest.shift());
+    out.push(trio.map(x=>x.i))}
+  return out;
+}
+/* consejos de cómo ponérselo, según las prendas del look */
+function advice(o){
+  const t=[],all=lookPieces(o),top=o.vest||o.top,bot=o.bottom,out=o.outer;
+  const calidos=all.filter(p=>['vino','café','camel','beige','crema','marino','oliva'].includes(p.color));
+  if(calidos.length)t.push(`El ${calidos[0].color} es de los tonos que más te favorecen.`);
+  if(out&&['chamarra','bomber','overshirt'].includes(out.sub))t.push('Déjala abierta: una capa corta marca hombros y alarga la pierna.');
+  if(top&&['polo','camisa'].includes(top.sub)&&bot&&bot.sub!=='jogger')t.push('Faja la parte de arriba y ponte cinturón.');
+  if(bot&&['jeans','pantalon','cargo'].includes(bot.sub))t.push('Que el pantalón no se amontone en el tobillo; si pasa, súbele el dobladillo.');
+  if(top&&top.pat)t.push('Que el estampado sea lo único llamativo.');
+  if(all.length>2&&all.every(p=>['negro','gris','blanco','denim'].includes(p.color)))t.push('Va en neutros: súmale reloj o una pieza de color.');
+  all.forEach(p=>{if(p.tip&&t.length<4)t.push(itemName(p)+': '+p.tip.charAt(0).toLowerCase()+p.tip.slice(1))});
+  return t.slice(0,4);
+}
+const lookStack=o=>`<span class="lstack">${lookPieces(o).map(p=>`<span class="ls ${p.cat}">${garm(p)}</span>`).join('')}</span>`;
+function openLook(i){
+  const r=S.results[i];if(!r)return;const fav=isFav(r);
+  openSheet(`<h2>${esc(r.title||'Tu look')}</h2><div class="lbig">${lookStack(r.o)}</div>
+    <p class="lnames">${lookPieces(r.o).map(p=>esc(itemName(p))).join(' · ')}</p>
+    <div class="itlooks"><b>Cómo ponértelo</b><ul>${advice(r.o).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+    <button class="btn" onclick="wearLook('res',${i});closeSheet();render()">Me lo puse hoy</button>
+    <div class="row2" style="margin-top:8px"><button class="btn ghost sm" onclick="toggleFav(${i});openLook(${i})">${fav?'♥ Guardado':'♡ Guardar'}</button><button class="btn ghost sm" onclick="openSwap(${i})">Cambiar pieza</button></div>
+    <div class="row2" style="margin-top:8px"><button class="btn ghost sm" onclick="closeSheet();shareLook(${i})">Compartir</button><button class="btn ghost sm" onclick="openWhyNot(${i})">No va conmigo</button></div>`);
+}
+function weekStrip(){
+  const t=today();let h='';
+  for(let n=0;n<7;n++){const d=addDays(t,n),p=S.plan[d],its=p?p.ids.map(byId).filter(x=>x&&x.cat!=='accesorio'):[];
+    h+=`<button class="wd${p&&p.done?' done':''}" onclick="${p?`openDay('${d}')`:'openWeek()'}"><b>${esc(dayLabel(d))}</b><span>${its.length?its.slice(0,3).map(x=>`<i>${garm(x)}</i>`).join(''):'+'}</span></button>`}
+  return `<div class="sec"><p class="lbl">Tu semana</p><div class="week">${h}</div><div class="row2" style="margin-top:12px"><button class="btn ghost sm" onclick="openWeek()">Armar mi semana</button><button class="btn ghost sm" onclick="exportCal()">Recordatorio</button></div></div>`;
+}
+function openDay(d){
+  const p=S.plan[d];if(!p)return;const its=p.ids.map(byId).filter(Boolean);
+  openSheet(`<h2>${esc(dayLabel(d))}</h2><div class="lbig"><span class="lstack">${its.filter(x=>x.cat!=='accesorio').map(x=>`<span class="ls ${x.cat}">${garm(x)}</span>`).join('')}</span></div><p class="lnames">${its.map(x=>esc(itemName(x))).join(' · ')}</p>
+    ${p.done?'<p class="hint">Ya lo usaste.</p>':`<button class="btn" onclick="planWear('${d}');closeSheet();render()">Me lo puse</button>`}<button class="btn ghost" style="margin-top:8px" onclick="delete S.plan['${d}'];save();closeSheet();render()">Quitar del día</button>`);
+}
+function hoyPage(){
+  const c=S.ctl;if(c.sec==='buy')return `<button class="mini" onclick="setSec('own')">← Con mi ropa</button>`+genView();
+  const A=c.anchor?byId(c.anchor):null;if(c.anchor&&!A)c.anchor=null;
+  if(!S.results.length)autoGen();
+  let h=`<div class="lctx"><div class="chips scroll">${Object.entries(OCC).map(([k,v])=>`<button class="chip ${k===c.occ?'on':''}" onclick="LPAGE=0;setO('${k}')">${v.n}</button>`).join('')}</div>
+    <div class="chips scroll">${Object.entries(WX).map(([k,v])=>`<button class="chip ${k===c.weather?'on':''}" onclick="LPAGE=0;setW('${k}')">${v.n}</button>`).join('')}<button class="chip ${c.rain?'on':''}" onclick="setCtl('rain',!S.ctl.rain)">Lluvia</button><button class="chip" onclick="useWeather()">Mi ubicación</button></div></div>`;
+  if(A)h+=`<p class="hint">Armando con: <b>${esc(itemName(A))}</b> <button class="mini" onclick="setCtl('anchor',null)">Quitar</button></p>`;
+  const trios=lookTrios();
+  if(!trios.length)h+='<div class="empty"><h2>Faltan prendas</h2>Necesito una parte de arriba y una de abajo para esta ocasión.</div>';
+  else{const trio=trios[LPAGE%trios.length];
+    h+=`<p class="lbl">Tu look de hoy</p><div class="trio">${trio.map((i,n)=>`<button class="lcard" onclick="openLook(${i})" aria-label="Opción ${n+1}">${lookStack(S.results[i].o)}<small>${esc(S.results[i].title||'Opción '+(n+1))}</small></button>`).join('')}</div>
+      ${trios.length>1?`<button class="btn ghost" onclick="LPAGE++;render()">Ver otras tres</button>`:''}`}
+  h+=weekStrip();
+  h+=`<div class="sec"><button class="btn ghost sm" onclick="setSec('buy')">Ideas con cosas que puedo comprar</button></div>`;
+  return h;
 }
 /* ---------- arranque: va al final, cuando todo ya está definido ---------- */
 if(SESS){$('#who').textContent='@'+SESS.u;setSync('ok')}else{$('#who').style.display='none';showAuth('in')}
