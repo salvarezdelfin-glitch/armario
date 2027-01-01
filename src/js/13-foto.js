@@ -6,6 +6,17 @@ function encode(c,max){
   let u=o.toDataURL('image/webp',.82);if(u.indexOf('data:image/webp')!==0)u=o.toDataURL('image/png');return u;
 }
 let SPLIT=null;
+/* el modelo a veces se come partes de adentro (plantillas, estampados claros): un hueco rodeado por la prenda
+   que no se ve como el fondo, se regresa. Los huecos que sí son fondo (entre brazo y cuerpo) se quedan. */
+function fillHoles(fg,a,w,h,bg){
+  const N=w*h,seen=new Uint8Array(N),st=new Int32Array(N);
+  for(let s=0;s<N;s++){if(fg[s]||seen[s])continue;let sp=0,out=false,dif=0;const comp=[];st[sp++]=s;seen[s]=1;
+    while(sp){const i=st[--sp],x=i%w,y=(i/w)|0;comp.push(i);if(!x||!y||x===w-1||y===h-1)out=true;
+      const r=a[i*4]-bg[0],g=a[i*4+1]-bg[1],b=a[i*4+2]-bg[2];if(Math.sqrt((2*r*r+4*g*g+3*b*b)/9)>18)dif++;
+      for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(j>=0&&!fg[j]&&!seen[j]){seen[j]=1;st[sp++]=j}}
+    if(!out&&(dif>comp.length*.25||comp.length<N*.002))for(const i of comp){fg[i]=1}
+  }
+}
 function cutout(src,level,mask){
   SHAPE=null;
   const w=src.width,h=src.height;
@@ -48,12 +59,13 @@ function cutout(src,level,mask){
     g.putImageData(t,0,0);SPLIT.push(c)}return null}
   const frac=keepN/N;if(frac<(mask?.03:.08)||frac>.93)return null;
   let fg=new Uint8Array(N);for(let i=0;i<N;i++)fg[i]=keep[lab[i]]?1:0;fg=openMask(fg,w,h);
+  if(mask)fillHoles(fg,a,w,h,bg);
   // borde suave: quita 1px del contorno y deja otro semi transparente
   const edge=new Uint8Array(N);
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(fg[i]&&(!fg[i-1]||!fg[i+1]||!fg[i-w]||!fg[i+w]))edge[i]=1}
   let x0=w,y0=h,x1=0,y1=0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let al=0;
-    if(fg[i]){al=255;if(edge[i]){let k=0;for(const j of [i-w-1,i-w,i-w+1,i-1,i+1,i+w-1,i+w,i+w+1])k+=fg[j];al=Math.round(Math.max(0,k-3)*40)}if(mask)al=Math.min(al,Math.max(0,Math.min(255,(mask[i]-80)*3)))}
+    if(fg[i]){al=255;if(edge[i]){let k=0;for(const j of [i-w-1,i-w,i-w+1,i-1,i+1,i+w-1,i+w,i+w+1])k+=fg[j];al=Math.round(Math.max(0,k-3)*40)}if(mask&&edge[i])al=Math.min(al,Math.max(0,Math.min(255,(mask[i]-80)*3)))}
     a[i*4+3]=al;if(al){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
   if(mask)despill(a,w,h,bg);
   if(x1<=x0||y1<=y0)return null;
@@ -83,7 +95,7 @@ function processPhoto(){
 function saveItem(){
   E.name=$('#nm').value.trim();{const pp=$('#pr');if(pp)E.price=pp.value}const n=E._new;
   const it={};Object.keys(E).forEach(k=>{if(k[0]!=='_'&&k!=='mode'&&k!=='tol')it[k]=E[k]});
-  {const prev=byId(it.id);if(E.img&&(!prev||E.img!==imgOf(prev))){it.iv=Date.now();ivMark(it.id,it.iv);it.ai=3;delete IMG['o_'+it.id];idbDel('o_'+it.id)}
+  {const prev=byId(it.id);if(E.img&&(!prev||E.img!==imgOf(prev))){it.iv=Date.now();ivMark(it.id,it.iv);it.ai=4;delete IMG['o_'+it.id];idbDel('o_'+it.id)}
    if(E._back!==undefined&&E._back!==backOf(E)){const k=it.id+'~b';if(E._back){putImg(k,E._back);it.back=Date.now();ivMark(k,it.back)}else{delete IMG[k];idbDel(k);it.back=0}}}
   if(E._attr){it.ok=1;it.style=(it.stys||[])[0]||''}
   it.price=parseFloat(String(it.price||'').replace(/[^0-9.]/g,''))||'';const draft=it.img;
@@ -148,7 +160,7 @@ async function batchAdd(files){
       let sub='playera',color='negro',cut=true;
       if(res){sub=guessSub(SHAPE)||'playera';color=SHAPE.color||nearColor(SHAPE.rgb)}else{res=encode(src,360);cut=false;color=centerColor(src)}
       const pat=cut&&SHAPE?SHAPE.pat||'':'';try{const top=await clipClassify(cut?await onWhite(res):res);sub=top[0][0]}catch(e){}
-      const it={ai:3,id:uid(),name:'',sub,cat:SUBS[sub].cat,color,warm:SUBS[sub].w,form:SUBS[sub].f,style:'',fit:1,img:'',cut,price:'',wears:[],away:false,added:today(),pat:canPat(sub)?pat:''};
+      const it={ai:4,id:uid(),name:'',sub,cat:SUBS[sub].cat,color,warm:SUBS[sub].w,form:SUBS[sub].f,style:'',fit:1,img:'',cut,price:'',wears:[],away:false,added:today(),pat:canPat(sub)?pat:''};
       if(idbPut(it.id,res)){IMG[it.id]=res}else{IMG[it.id]=res;it.img=res}
       S.items.push(it);ok++;
       await sleep(30);

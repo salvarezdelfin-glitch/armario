@@ -38,7 +38,7 @@ var CLEANING=false;
 function padWhite(url){return loadUrl(url).then(im=>{const k=Math.max(1,Math.min(2,760/Math.max(im.width,im.height))),W=Math.round(im.width*k),H=Math.round(im.height*k),p=Math.round(Math.max(W,H)*.08),c=document.createElement('canvas');c.width=W+p*2;c.height=H+p*2;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,p,p,W,H);return c})}
 function loadUrl(u){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u})}
 async function cleanPhotos(){
-  if(CLEANING||!DB)return;const todo=S.items.filter(i=>(i.ai||0)<3&&imgOf(i));if(!todo.length)return;
+  if(CLEANING||!DB)return;const todo=S.items.filter(i=>imgOf(i)&&((i.ai||0)<3||((i.ai||0)===3&&IMG['o_'+i.id])));if(!todo.length)return;
   CLEANING=true;let n=0;
   try{
     await segLoad();toast('Limpiando el fondo de tus fotos…');
@@ -46,7 +46,7 @@ async function cleanPhotos(){
       const old=imgOf(t);const c=await padWhite(IMG['o_'+t.id]||old);const mask=await segMask(c);SHAPE=null;const res=cutout(c,2,mask);
       const it=byId(t.id);if(!it||imgOf(it)!==old)continue;
       if(res){if(!IMG['o_'+it.id])putImg('o_'+it.id,old);if(putImg(it.id,res))it.img='';else it.img=res;it.cut=true;it.iv=Date.now();ivMark(it.id,it.iv);n++}
-      it.ai=3;save();if(S.tab==='closet'&&!document.body.classList.contains('sheet-open'))render();await sleep(60);
+      it.ai=4;save();if(S.tab==='closet'&&!document.body.classList.contains('sheet-open'))render();await sleep(60);
     }
     render();if(n)toast('Listo, limpié '+n+' foto'+(n>1?'s':''));
   }catch(e){console.warn(e)}

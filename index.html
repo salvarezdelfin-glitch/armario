@@ -2028,6 +2028,17 @@ function encode(c,max){
   let u=o.toDataURL('image/webp',.82);if(u.indexOf('data:image/webp')!==0)u=o.toDataURL('image/png');return u;
 }
 let SPLIT=null;
+/* el modelo a veces se come partes de adentro (plantillas, estampados claros): un hueco rodeado por la prenda
+   que no se ve como el fondo, se regresa. Los huecos que sí son fondo (entre brazo y cuerpo) se quedan. */
+function fillHoles(fg,a,w,h,bg){
+  const N=w*h,seen=new Uint8Array(N),st=new Int32Array(N);
+  for(let s=0;s<N;s++){if(fg[s]||seen[s])continue;let sp=0,out=false,dif=0;const comp=[];st[sp++]=s;seen[s]=1;
+    while(sp){const i=st[--sp],x=i%w,y=(i/w)|0;comp.push(i);if(!x||!y||x===w-1||y===h-1)out=true;
+      const r=a[i*4]-bg[0],g=a[i*4+1]-bg[1],b=a[i*4+2]-bg[2];if(Math.sqrt((2*r*r+4*g*g+3*b*b)/9)>18)dif++;
+      for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(j>=0&&!fg[j]&&!seen[j]){seen[j]=1;st[sp++]=j}}
+    if(!out&&(dif>comp.length*.25||comp.length<N*.002))for(const i of comp){fg[i]=1}
+  }
+}
 function cutout(src,level,mask){
   SHAPE=null;
   const w=src.width,h=src.height;
@@ -2070,12 +2081,13 @@ function cutout(src,level,mask){
     g.putImageData(t,0,0);SPLIT.push(c)}return null}
   const frac=keepN/N;if(frac<(mask?.03:.08)||frac>.93)return null;
   let fg=new Uint8Array(N);for(let i=0;i<N;i++)fg[i]=keep[lab[i]]?1:0;fg=openMask(fg,w,h);
+  if(mask)fillHoles(fg,a,w,h,bg);
   // borde suave: quita 1px del contorno y deja otro semi transparente
   const edge=new Uint8Array(N);
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(fg[i]&&(!fg[i-1]||!fg[i+1]||!fg[i-w]||!fg[i+w]))edge[i]=1}
   let x0=w,y0=h,x1=0,y1=0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let al=0;
-    if(fg[i]){al=255;if(edge[i]){let k=0;for(const j of [i-w-1,i-w,i-w+1,i-1,i+1,i+w-1,i+w,i+w+1])k+=fg[j];al=Math.round(Math.max(0,k-3)*40)}if(mask)al=Math.min(al,Math.max(0,Math.min(255,(mask[i]-80)*3)))}
+    if(fg[i]){al=255;if(edge[i]){let k=0;for(const j of [i-w-1,i-w,i-w+1,i-1,i+1,i+w-1,i+w,i+w+1])k+=fg[j];al=Math.round(Math.max(0,k-3)*40)}if(mask&&edge[i])al=Math.min(al,Math.max(0,Math.min(255,(mask[i]-80)*3)))}
     a[i*4+3]=al;if(al){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
   if(mask)despill(a,w,h,bg);
   if(x1<=x0||y1<=y0)return null;
@@ -2105,7 +2117,7 @@ function processPhoto(){
 function saveItem(){
   E.name=$('#nm').value.trim();{const pp=$('#pr');if(pp)E.price=pp.value}const n=E._new;
   const it={};Object.keys(E).forEach(k=>{if(k[0]!=='_'&&k!=='mode'&&k!=='tol')it[k]=E[k]});
-  {const prev=byId(it.id);if(E.img&&(!prev||E.img!==imgOf(prev))){it.iv=Date.now();ivMark(it.id,it.iv);it.ai=3;delete IMG['o_'+it.id];idbDel('o_'+it.id)}
+  {const prev=byId(it.id);if(E.img&&(!prev||E.img!==imgOf(prev))){it.iv=Date.now();ivMark(it.id,it.iv);it.ai=4;delete IMG['o_'+it.id];idbDel('o_'+it.id)}
    if(E._back!==undefined&&E._back!==backOf(E)){const k=it.id+'~b';if(E._back){putImg(k,E._back);it.back=Date.now();ivMark(k,it.back)}else{delete IMG[k];idbDel(k);it.back=0}}}
   if(E._attr){it.ok=1;it.style=(it.stys||[])[0]||''}
   it.price=parseFloat(String(it.price||'').replace(/[^0-9.]/g,''))||'';const draft=it.img;
@@ -2170,7 +2182,7 @@ async function batchAdd(files){
       let sub='playera',color='negro',cut=true;
       if(res){sub=guessSub(SHAPE)||'playera';color=SHAPE.color||nearColor(SHAPE.rgb)}else{res=encode(src,360);cut=false;color=centerColor(src)}
       const pat=cut&&SHAPE?SHAPE.pat||'':'';try{const top=await clipClassify(cut?await onWhite(res):res);sub=top[0][0]}catch(e){}
-      const it={ai:3,id:uid(),name:'',sub,cat:SUBS[sub].cat,color,warm:SUBS[sub].w,form:SUBS[sub].f,style:'',fit:1,img:'',cut,price:'',wears:[],away:false,added:today(),pat:canPat(sub)?pat:''};
+      const it={ai:4,id:uid(),name:'',sub,cat:SUBS[sub].cat,color,warm:SUBS[sub].w,form:SUBS[sub].f,style:'',fit:1,img:'',cut,price:'',wears:[],away:false,added:today(),pat:canPat(sub)?pat:''};
       if(idbPut(it.id,res)){IMG[it.id]=res}else{IMG[it.id]=res;it.img=res}
       S.items.push(it);ok++;
       await sleep(30);
@@ -2345,7 +2357,7 @@ function starter(){
   P.forEach(([name,sub,color,warm,form,fit])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:fit==null?1:fit,img:'',cut:false}));
   save();S.prof=null;render();toast('Listo. Cámbialas por las tuyas cuando quieras')}
 
-var APP_VERSION = "2027-01-01.7";
+var APP_VERSION = "2027-01-01.8";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;
@@ -2404,7 +2416,7 @@ var CLEANING=false;
 function padWhite(url){return loadUrl(url).then(im=>{const k=Math.max(1,Math.min(2,760/Math.max(im.width,im.height))),W=Math.round(im.width*k),H=Math.round(im.height*k),p=Math.round(Math.max(W,H)*.08),c=document.createElement('canvas');c.width=W+p*2;c.height=H+p*2;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,p,p,W,H);return c})}
 function loadUrl(u){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u})}
 async function cleanPhotos(){
-  if(CLEANING||!DB)return;const todo=S.items.filter(i=>(i.ai||0)<3&&imgOf(i));if(!todo.length)return;
+  if(CLEANING||!DB)return;const todo=S.items.filter(i=>imgOf(i)&&((i.ai||0)<3||((i.ai||0)===3&&IMG['o_'+i.id])));if(!todo.length)return;
   CLEANING=true;let n=0;
   try{
     await segLoad();toast('Limpiando el fondo de tus fotos…');
@@ -2412,7 +2424,7 @@ async function cleanPhotos(){
       const old=imgOf(t);const c=await padWhite(IMG['o_'+t.id]||old);const mask=await segMask(c);SHAPE=null;const res=cutout(c,2,mask);
       const it=byId(t.id);if(!it||imgOf(it)!==old)continue;
       if(res){if(!IMG['o_'+it.id])putImg('o_'+it.id,old);if(putImg(it.id,res))it.img='';else it.img=res;it.cut=true;it.iv=Date.now();ivMark(it.id,it.iv);n++}
-      it.ai=3;save();if(S.tab==='closet'&&!document.body.classList.contains('sheet-open'))render();await sleep(60);
+      it.ai=4;save();if(S.tab==='closet'&&!document.body.classList.contains('sheet-open'))render();await sleep(60);
     }
     render();if(n)toast('Listo, limpié '+n+' foto'+(n>1?'s':''));
   }catch(e){console.warn(e)}
@@ -2798,11 +2810,11 @@ function probarPage(){
 }
 function openItem(id){
   const i=byId(id);if(!i)return;const k=SUBS[i.sub].cat,slot=slotOf(i)==='vest'?'top':slotOf(i);
-  const info=[i.color,i.fab&&FAB[i.fab]?FAB[i.fab][0]:'',...stysOf(i).slice(0,3).map(y=>STY[y])].filter(Boolean);
+  const info=[i.color,i.ok&&FAB[i.fab]?FAB[i.fab][0]:''].filter(Boolean);
   openSheet(`<h2>${esc(itemName(i))}</h2><div class="itimg">${garm(i)}</div>
     <div class="chips itinfo">${info.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>
     ${k==='accesorio'?'':`<button class="btn" onclick="armWith('${i.id}','${slot}')">Armar look</button>`}
-    <div class="row2" style="margin-top:8px"><button class="btn ghost sm" onclick="openEdit('${i.id}')">Editar</button>${i.cut&&k!=='accesorio'?`<button class="btn ghost sm" onclick="openTry({${slotOf(i)}:{id:'${i.id}'}})">Ponérmela</button>`:''}${backOf(i)?`<button class="btn ghost sm" onclick="itemFlip('${i.id}',this)">Ver atrás</button>`:''}</div>`);
+    <div class="row2" style="margin-top:8px"><button class="btn ghost sm" onclick="openEdit('${i.id}')">Editar</button>${i.cut&&k!=='accesorio'?`<button class="btn ghost sm" onclick="openTry({${slotOf(i)}:{id:'${i.id}'}})">Probar en mi foto</button>`:''}${backOf(i)?`<button class="btn ghost sm" onclick="itemFlip('${i.id}',this)">Ver atrás</button>`:''}</div>`);
 }
 function itemFlip(id,b){const el=$('#sheet .itimg img'),i=byId(id);if(!el||!i)return;const back=el.dataset.b!=='1';el.src=back?backOf(i):imgOf(i);el.dataset.b=back?'1':'';b.textContent=back?'Ver frente':'Ver atrás'}
 function armWith(id,slot){PB.sel={[slot]:id};PB.lock={[slot]:true};PB.open='';S.prof=null;pbFill();closeSheet();if(isWide()&&S.tab==='closet')render();else go('probar')}
