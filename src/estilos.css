@@ -337,3 +337,47 @@ a.mini{text-decoration:none;display:inline-block}
 .pbslot{padding:6px 8px;margin-bottom:6px}.pbpiece{height:128px}.s-bottom .pbpiece{height:160px}.s-shoe .pbpiece{height:70px}.s-acc .pbpiece{height:56px}.pbslot.vacio .pbpiece{height:40px}.pbarr{height:48px}
 .pbbar{flex-wrap:nowrap;gap:4px;margin-top:2px}.pbbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbbar button{flex:0 0 auto;padding:7px 9px;font-size:11px}
 .pb{padding-bottom:70px}
+
+/* ===== tienda limpia ===== */
+:root[data-theme="light"]{--bg:#fff;--surface:#f7f7f5;--surface2:#f1f1ee;--ink:#111;--mute:#6d6d6a;--line:#e7e7e3;--on-acc:#111;color-scheme:light}
+header{padding-top:calc(12px + env(safe-area-inset-top))}
+h1{font-size:30px;letter-spacing:-.02em;margin:8px 0 4px;text-transform:none}
+.btn{background:var(--ink);color:#fff;text-transform:none;letter-spacing:0;font-size:16px;border-radius:999px}
+.btn.ghost{background:none;color:var(--ink)}.btn.danger{background:none;color:#c62f35}
+.btn.sm{border-radius:999px}
+.seg b,.lh .num{font-family:var(--ff-b)}.seg{border-radius:999px}.seg.pbseg{max-width:420px;margin:0 auto 14px}
+.look{border-radius:18px}.look.hero{border:1px solid var(--line)}
+.sec{padding:18px 0}.lbl{color:var(--ink)}
+.fab{width:58px;height:58px;padding:0;border-radius:50%;justify-content:center;font-size:0;gap:0;background:var(--ink);color:#fff;right:18px}
+.fab svg{width:26px;height:26px}
+body:not([data-tab="closet"]) .fab{display:none}
+nav{background:rgba(255,255,255,.94)}nav button.on::before{background:var(--ink)}
+.gimg{background:var(--surface2);border:0;border-radius:14px;padding:10px}
+.gimg .cutimg{filter:drop-shadow(0 6px 10px rgba(0,0,0,.14))}
+.gc b{font-weight:600;font-size:13px}.gh{font-size:17px;text-transform:none;letter-spacing:0}
+.pbslot{background:var(--surface2);border:0}.pbbar button{background:#fff}.pbbar button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pbpiece img,.look img,.lookfit img{filter:drop-shadow(0 6px 10px rgba(0,0,0,.14))}
+.cx-tools{position:sticky;top:env(safe-area-inset-top);z-index:3;background:var(--bg);padding:6px 0 8px}
+.cx-tools input{width:100%;border:0;background:var(--surface2);color:var(--ink);border-radius:999px;padding:12px 18px;font:inherit;font-size:16px}
+.cx-tabs{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-top:8px}
+.cx-tabs button{flex:0 0 auto;background:none;border:0;border-bottom:2px solid transparent;padding:10px 0;color:var(--mute);font-weight:600;cursor:pointer}
+.cx-tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.cx-note{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 0;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.itimg{height:min(42vh,340px);background:var(--surface2);border-radius:16px;display:flex;align-items:center;justify-content:center;padding:14px}
+.itimg img,.itimg .flat{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain}.itimg .phcard{width:70%;height:100%}
+.itinfo{margin:10px 0 14px}
+@media (min-width:700px){.ggrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:900px){
+ nav{top:0;bottom:0;right:auto;width:92px;border-top:0;border-right:1px solid var(--line);align-items:center}
+ nav .in{flex-direction:column;gap:14px;width:100%;padding:0}nav button{flex:0 0 auto}nav button.on::before{top:20%;bottom:20%;left:0;right:auto;width:3px;height:auto}
+ body{padding-left:92px;padding-bottom:40px}
+ header,main{max-width:1180px}.fab{bottom:28px;right:28px}
+ body[data-tab="probar"] main,body[data-tab="gen"] main,body[data-tab="ideas"] main{max-width:760px}
+}
+@media (min-width:1100px){
+ .cx-cols{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:28px;align-items:start}
+ .cx-side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto;scrollbar-width:thin}.cx-side .pb{padding-bottom:10px}
+}
+.gimg em.new{display:none}
+.btn:not(.ghost):not(.danger){font-family:var(--ff-b);font-weight:700}
+@media (min-width:1100px){body[data-tab="closet"] .fab{right:calc(max(0px,(100vw - 1272px) / 2) + 420px)}}

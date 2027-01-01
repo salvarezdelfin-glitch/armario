@@ -57,7 +57,7 @@ function openMan(i){const r=S.results[i];if(!r)return;openSheet(`<h2>${esc(r.tit
 function looksCount(){const t=S.items.filter(i=>i.cat==='top').length,b=S.items.filter(i=>i.cat==='bottom').length,v=S.items.filter(i=>i.cat==='vestido').length,s=S.items.filter(i=>i.cat==='calzado').length;return (t*b+v)*Math.max(1,s)}
 function card(i){
   const hex=COL[i.color][0],n=(i.wears||[]).length;
-  return `<button class="gc${i.away?' away':''}" onclick="openEdit('${i.id}')" aria-label="Editar ${esc(itemName(i))}"><span class="gimg" style="--c:${hex}">${garm(i)}${i.qty>1?`<em class="qt">×${i.qty}</em>`:''}${!n?'<em class="new">Sin estrenar</em>':''}${backOf(i)?`<em class="flip" onclick="flipCard(event,'${i.id}')">Ver atrás</em>`:''}</span><b>${esc(itemName(i))}</b><small><i style="background:${hex}"></i>${i.color}${i.pat?' · '+PATN[i.pat].toLowerCase():''}${n?` · ${n} uso${n>1?'s':''}`:''}${i.away?' · lavandería':''}</small></button>`;
+  return `<button class="gc${i.away?' away':''}" onclick="openItem('${i.id}')" aria-label="${esc(itemName(i))}"><span class="gimg" style="--c:${hex}">${garm(i)}${i.qty>1?`<em class="qt">×${i.qty}</em>`:''}${!n?'<em class="new">Sin estrenar</em>':''}${backOf(i)?`<em class="flip" onclick="flipCard(event,'${i.id}')">Ver atrás</em>`:''}</span><b>${esc(itemName(i))}</b><small><i style="background:${hex}"></i>${i.color}${i.pat?' · '+PATN[i.pat].toLowerCase():''}${n?` · ${n} uso${n>1?'s':''}`:''}${i.away?' · lavandería':''}</small></button>`;
 }
 function closetBody(){
   const q=(S.q||'').trim().toLowerCase();

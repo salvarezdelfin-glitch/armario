@@ -92,7 +92,7 @@ function saveItem(){
   if(n)S.items.push(it);else S.items=S.items.map(i=>i.id===it.id?it:i);
   save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda guardada');setTimeout(analyzeAll,300)}
 function delItem(){for(const k of [E.id,E.id+'~b','o_'+E.id]){delete IMG[k];idbDel(k)}S.items=S.items.filter(i=>i.id!==E.id);if(S.ctl.anchor===E.id)S.ctl.anchor=null;save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda eliminada')}
-function useItem(){S.ctl.anchor=E.id;save();closeSheet();S.results=[];S.tab='gen';doGen(false)}
+function useItem(){S.ctl.anchor=E.id;save();closeSheet();S.results=[];S.tab='gen';S.lmode='';doGen(false)}
 /* ---------- detectar tipo y color de la prenda a partir del recorte ---------- */
 let SHAPE=null;
 function rgb2lab(r,g,b){

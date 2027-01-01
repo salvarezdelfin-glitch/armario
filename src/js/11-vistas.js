@@ -125,12 +125,14 @@ function favsView(){
 }
 function delFav(i){S.favs.splice(i,1);S.prof=null;save();render()}
 function jump(id){const e=document.getElementById(id);e&&e.scrollIntoView({behavior:'smooth',block:'start'})}
-const NAVL={gen:'Outfits',closet:'Clóset',ideas:'Ideas',favs:'Mis looks'};
+const NAVL={closet:'Clóset',probar:'Probar',gen:'Looks',ideas:'Yo'};
 function render(){
-  document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.tab;b.classList.toggle('on',t===S.tab);b.innerHTML=svg(t,1.5)+NAVL[t]});
+  if(S.tab==='favs'){S.tab='gen';S.lmode='saved'}
+  document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.tab;b.classList.toggle('on',t===S.tab);b.innerHTML=NAVI[t]+NAVL[t]});
+  $('#title').textContent=TITLES[S.tab];document.body.dataset.tab=S.tab;
   $('#date').textContent=new Date().toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'');
-  $('#cnt').textContent=S.tab==='favs'?`${S.favs.length} guardados`:`${S.items.length} prendas`;
-  try{$('#main').innerHTML=S.tab==='gen'?genView():S.tab==='closet'?closetPage():S.tab==='ideas'?ideasView():favsView()}
+  $('#cnt').textContent=`${S.items.length} prendas`;
+  try{$('#main').innerHTML=S.tab==='closet'?closetHome():S.tab==='probar'?probarPage():S.tab==='gen'?looksPage():yoPage()}
   catch(e){console.error(e);$('#main').innerHTML='<div class="empty"><h2>Algo salió mal</h2>No te preocupes: tu ropa está a salvo. Recarga la página para continuar.<button class="btn" onclick="location.reload()">Recargar</button></div>'}
 }
 function go(t){S.tab=t;render();window.scrollTo(0,0)}
