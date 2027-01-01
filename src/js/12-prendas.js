@@ -28,6 +28,8 @@ function drawEdit(){
   <label class="f">¿Cuántas iguales tienes?</label>${seg([1,2,3,4,5,6].map(n=>[n,'×'+n]),E.qty||1,'qty')}
   <label class="f">Precio (opcional)</label><input type="text" inputmode="decimal" id="pr" value="${E.price||''}" placeholder="Ej. 899">
   <label class="f">Disponibilidad</label><div class="chips"><button class="chip ${E.away?'on':''}" onclick="cap();E.away=!E.away;drawEdit()">En lavandería o no disponible</button></div>
+  ${backHtml()}
+  ${!E._new&&IMG['o_'+E.id]&&!E._restored?'<div style="margin-top:10px"><button class="mini" onclick="undoClean()">Regresar a la foto anterior</button></div>':''}
   ${usageLine(E)}${E._new?'':'<div style="margin-top:10px"><button class="mini" onclick="wearE()">Me la puse hoy</button></div>'}
   <div style="height:16px"></div>
   <button class="btn" onclick="saveItem()">Guardar prenda</button>

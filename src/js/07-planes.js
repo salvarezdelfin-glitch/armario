@@ -92,7 +92,7 @@ function fixHtml(r){
 }
 async function splitPhoto(f){
   if(!f)return;toast('Separando prendas…');
-  try{const im=await loadImg(f);const src=scaled(im,900);SPLIT=[];SHAPE=null;cutout(src,2);const parts=SPLIT;SPLIT=null;
+  try{const im=await loadImg(f);const src=scaled(im,900);const mk=await segMask(src).catch(()=>null);SPLIT=[];SHAPE=null;cutout(src,2,mk);const parts=SPLIT;SPLIT=null;
     if(!parts||parts.length<2){toast('Solo veo una prenda. Sepáralas más sobre un fondo liso.');return batchAdd([f])}
     const files=await Promise.all(parts.map((c,n)=>new Promise(ok=>c.toBlob(b=>ok(new File([b],'p'+n+'.jpg',{type:'image/jpeg'})),'image/jpeg',.9))));
     batchAdd(files);

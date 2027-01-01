@@ -13,9 +13,10 @@ async function syncUp(dataToo){
   SYN.busy=true;let ok=false;
   try{
     const up=getUp();
-    for(const i of S.items){const im=imgOf(i);if(!im)continue;const sg=sig(im);if(up[i.id]===sg)continue;
-      const r=await rpc('arm_put_img',{p_token:SESS.token,p_id:i.id,p_img:im});
-      if(r.ok){up[i.id]=sg;setUp(up)}else if(r.e==='sesion'){SYN.busy=false;sessLost();return false}}
+    const pics=[];S.items.forEach(i=>{const im=imgOf(i);if(im)pics.push([i.id,im]);if(backOf(i))pics.push([i.id+'~b',backOf(i)])});
+    for(const [k,im] of pics){const sg=sig(im);if(up[k]===sg)continue;
+      const r=await rpc('arm_put_img',{p_token:SESS.token,p_id:k,p_img:im});
+      if(r.ok){up[k]=sg;setUp(up)}else if(r.e==='sesion'){SYN.busy=false;sessLost();return false}}
     if(dataToo!==false){
       const d=dataObj();d.items=d.items.map(i=>{const c=Object.assign({},i);delete c.img;return c});delete d.wx;
       const r=await rpc('arm_put_data',{p_token:SESS.token,p_data:d});
@@ -26,11 +27,12 @@ async function syncUp(dataToo){
 }
 async function pullImgs(){
   const r=await rpc('arm_list_imgs',{p_token:SESS.token});if(!r.ok)return;
-  const need=r.ids.filter(id=>{const it=S.items.find(i=>i.id===id);return it&&!imgOf(it)});
+  const seen=ivSeen(),info=k=>{const [id,b]=k.split('~'),it=byId(id);return it?{it,b:b==='b',v:b?it.back:it.iv}:null};
+  const need=r.ids.filter(k=>{const x=info(k);if(!x||(x.b&&!x.it.back))return false;const has=x.b?IMG[k]:imgOf(x.it);return !has||(x.v&&seen[k]!==x.v)});
   const up=getUp();let inl=false;
   for(let k=0;k<need.length;k+=6){
     const g=await rpc('arm_get_imgs',{p_token:SESS.token,p_ids:need.slice(k,k+6)});if(!g.ok)break;
-    for(const id in g.imgs){const v=g.imgs[id];IMG[id]=v;if(!idbPut(id,v)){const it=S.items.find(i=>i.id===id);if(it){it.img=v;inl=true}}up[id]=sig(v)}
+    for(const id in g.imgs){const v=g.imgs[id];IMG[id]=v;const x=info(id);if(!idbPut(id,v)){if(x&&!x.b){x.it.img=v;inl=true}}else if(x&&!x.b)x.it.img='';if(x&&x.v)ivMark(id,x.v);up[id]=sig(v)}
     render();
   }
   setUp(up);if(inl){try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){}}
@@ -44,6 +46,7 @@ async function pullAll(){
     if(newer){try{localStorage.setItem(KEY+'_prev',JSON.stringify(dataObj()))}catch(e){}applyData(cd);S.prof=null;S.results=[];S.seen=[];try{localStorage.setItem(KEY,JSON.stringify(dataObj()))}catch(e){}render()}
     await pullImgs();
     await syncUp(!cd||(S.t||0)>(cd._t||0));
+    setTimeout(cleanPhotos,600);
   }catch(e){setSync('off')}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SESS&&Date.now()-SYN.lp>30000){SYN.lp=Date.now();pullAll()}});

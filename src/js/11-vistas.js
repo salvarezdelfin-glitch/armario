@@ -107,14 +107,17 @@ function openOutfit(id){
   <div class="bars">${bars(Object.fromEntries(r.st),3)}</div>
   <label class="f">Lo que veo (estimación)</label><p>Arriba: ${nm(r.up)}${r.cu?' · '+r.cu:''}<br>Abajo: ${nm(r.low)}${r.cl?' · '+r.cl:''}<br>Calzado: ${nm(r.feet)}</p>
   <ul class="tips">${outfitNotes(r).map(t=>`<li>${t}</li>`).join('')}</ul>${fixHtml(r)}
-  <div style="height:14px"></div><button class="btn danger sm" onclick="delOutfit('${r.id}')">Borrar este outfit</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Cerrar</button>`);
+  <div style="height:14px"></div><button class="btn ghost" style="margin-bottom:8px" onclick="favOutfit('${r.id}');openOutfit('${r.id}')">${r.fav?'♥ En favoritos':'♡ Marcar favorito'}</button><button class="btn danger sm" onclick="delOutfit('${r.id}')">Borrar este outfit</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Cerrar</button>`);
 }
 function delOutfit(id){S.outfits=S.outfits.filter(x=>x.id!==id);S.dna=S.outfits.length?learnAggregate(S.outfits):null;S.prof=null;S.results=[];S.shopKey='';save();closeSheet();render();toast('Outfit borrado')}
+function favOutfit(id){const r=S.outfits.find(x=>x.id===id);if(!r)return;r.fav=r.fav?0:1;save();render();toast(r.fav?'En tus favoritos':'Fuera de favoritos')}
+function outfitCard(r){return `<div class="ocard"><button onclick="openOutfit('${r.id}')"><img src="${r.thumb}" alt="Outfit ${r.d}"><small>${STY[r.st[0][0]]}</small></button><button class="oheart${r.fav?' on':''}" aria-label="${r.fav?'Quitar de favoritos':'Marcar como favorito'}" aria-pressed="${!!r.fav}" onclick="favOutfit('${r.id}')">${r.fav?'♥':'♡'}</button></div>`}
 function outfitsHtml(){
-  const L=S.outfits;
-  return `<div class="sec"><p class="lbl">Mis outfits · aprendo de ti</p><p style="margin:0 0 12px;color:var(--mute);max-width:50ch">${L.length?`Llevo ${L.length}. Entre más subas, mejor entiendo tu estilo.`:'Sube fotos de lo que te pones, de cuerpo completo. Aprendo tus estilos y colores, y te digo qué te favorece.'}</p>
-  <button class="btn" onclick="openLearn()">Subir mis outfits</button>
-  ${L.length?`<div class="bars" style="margin-top:14px">${bars(S.dna?S.dna.styles:{},3)}</div><div class="ogrid">${L.map(r=>`<button onclick="openOutfit('${r.id}')"><img src="${r.thumb}" alt="Outfit ${r.d}"><small>${STY[r.st[0][0]]}</small></button>`).join('')}</div>`:''}</div>`;
+  const L=S.outfits,favs=L.filter(r=>r.fav),list=S.allOut?L:favs;
+  return `<div class="sec"><p class="lbl">Mis outfits favoritos</p><p style="margin:0 0 12px;color:var(--mute);max-width:50ch">${L.length?`Aprendí tu estilo de ${L.length} foto${L.length>1?'s':''}. Aquí solo salen las que marques con corazón.`:'Sube fotos de lo que te pones, de cuerpo completo. Las uso para aprender tu estilo; aquí solo salen las que marques con corazón.'}</p>
+  <button class="btn" onclick="openLearn()">Subir outfits para que aprenda</button>
+  ${list.length?`<div class="ogrid">${list.map(outfitCard).join('')}</div>`:''}
+  ${L.length?`<button class="mini" style="margin-top:12px" onclick="S.allOut=!S.allOut;render()">${S.allOut?'Ver solo favoritos':favs.length?'Ver las demás fotos':'Elegir favoritos'}</button>`:''}</div>`;
 }
 function favsView(){
   return outfitsHtml()+chalHtml()+inspoHtml()+agendaHtml()+savedHtml()+evoHtml()+`<div class="sec"><p class="lbl">Maleta de viaje</p><p style="margin:0 0 12px;color:var(--mute);max-width:50ch">Dime cuántos días y a qué clima vas, y armo la lista con tu ropa.</p><button class="btn ghost" onclick="openPack()">${S.pack?'Ver mi maleta':'Armar maleta'}</button></div>

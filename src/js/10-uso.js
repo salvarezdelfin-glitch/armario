@@ -107,7 +107,7 @@ function packToggle(id){S.pack.done[id]=!S.pack.done[id];save();openPack()}
 
 /* respaldo e instalación */
 async function exportData(){
-  const data={app:'armario',v:1,at:new Date().toISOString(),items:S.items.map(i=>Object.assign({},i,{img:imgOf(i)})),favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,refs:S.refs,me:S.me,dna:S.dna,body:S.body,outfits:S.outfits,taste:S.taste,wish:S.wish,budget:S.budget,chal:S.chal};
+  const data={app:'armario',v:1,at:new Date().toISOString(),items:S.items.map(i=>Object.assign({},i,{img:imgOf(i),backImg:backOf(i)})),favs:S.favs,ctl:S.ctl,vibe:S.vibe,neg:S.neg,hideGap:S.hideGap,plan:S.plan,pack:S.pack,refs:S.refs,me:S.me,dna:S.dna,body:S.body,outfits:S.outfits,taste:S.taste,wish:S.wish,budget:S.budget,chal:S.chal};
   const name='armario-respaldo-'+today()+'.json';const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
   try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Respaldo de Armario'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Respaldo guardado');
@@ -122,7 +122,7 @@ function importFile(f){
 }
 function doImport(){
   const d=S._imp;
-  S.items=d.items.map(i=>{const it=Object.assign({},i);if(it.img){IMG[it.id]=it.img;if(idbPut(it.id,it.img))it.img=''}return it});
+  S.items=d.items.map(i=>{const it=Object.assign({},i);if(it.backImg)putImg(it.id+'~b',it.backImg);delete it.backImg;if(it.img){IMG[it.id]=it.img;if(idbPut(it.id,it.img))it.img=''}return it});
   S.items.forEach(i=>{if(!i.sub||!SUBS[i.sub])i.sub=inferSub(i)});
   S.favs=d.favs||[];Object.assign(S.ctl,d.ctl||{});S.vibe=Object.assign({styles:[],tone:'',bold:1},d.vibe||{});S.neg=d.neg||{};S.hideGap=d.hideGap||[];S.plan=d.plan||{};S.pack=d.pack||null;S.refs=d.refs||S.refs;S.me=Object.assign(S.me,d.me||{});S.dna=d.dna||null;S.body=d.body||null;S.outfits=d.outfits||[];S.taste=d.taste||{};S.wish=d.wish||[];S.budget=d.budget||'';S.chal=d.chal||[];S.shopKey='';
   S.results=[];S.prof=null;save();closeSheet();render();toast('Respaldo restaurado');

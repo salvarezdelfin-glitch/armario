@@ -6,7 +6,7 @@ function encode(c,max){
   let u=o.toDataURL('image/webp',.82);if(u.indexOf('data:image/webp')!==0)u=o.toDataURL('image/png');return u;
 }
 let SPLIT=null;
-function cutout(src,level){
+function cutout(src,level,mask){
   SHAPE=null;
   const w=src.width,h=src.height;
   const d=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h);const a=d.data;
@@ -19,6 +19,8 @@ function cutout(src,level){
   const BG=bgCenters(bs,bg);const dBg=o=>{let m=1e9;for(const c of BG){const dr=a[o]-c[0],dg=a[o+1]-c[1],db=a[o+2]-c[2],d=2*dr*dr+4*dg*dg+3*db*db;if(d<m)m=d}return Math.sqrt(m/9)};
   const dPx=(o,p)=>{const dr=a[o]-a[p],dg=a[o+1]-a[p+1],db=a[o+2]-a[p+2];return Math.sqrt((2*dr*dr+4*dg*dg+3*db*db)/9)};
   const N=w*h;const isBg=new Uint8Array(N);const stack=new Int32Array(N);let sp=0;
+  if(mask){const th=[50,100,160][level-1]||100;for(let i=0;i<N;i++)isBg[i]=mask[i]>th?0:1}
+  else{
   const seed=(x,y)=>{const i=y*w+x;if(!isBg[i]&&dBg(i*4)<tol){isBg[i]=1;stack[sp++]=i}};
   for(let x=0;x<w;x++){seed(x,0);seed(x,h-1)}for(let y=0;y<h;y++){seed(0,y);seed(w-1,y)}
   while(sp){
@@ -28,6 +30,7 @@ function cutout(src,level){
       if(bd<tol||(bd<tol*2&&dPx(j*4,i*4)<tol*.3)){isBg[j]=1;stack[sp++]=j}}
   }
   closeBg(isBg,w,h);
+  }
   // quedarse con la mayor región de prenda
   const lab=new Int32Array(N);let best=0,bestId=0,id=0;const sizes=[0];
   for(let s=0;s<N;s++){if(isBg[s]||lab[s])continue;id++;let cnt=0;sp=0;stack[sp++]=s;lab[s]=id;
@@ -43,14 +46,14 @@ function cutout(src,level){
     const m=Math.round(Math.max(a1-a0,b1-b0)*.12),c=document.createElement('canvas');c.width=a1-a0+1+m*2;c.height=b1-b0+1+m*2;const g=c.getContext('2d');const t=g.createImageData(c.width,c.height);
     for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const sx=a0-m+x,sy=b0-m+y,o=(y*c.width+x)*4,i=sy*w+sx;const own=sx>=0&&sy>=0&&sx<w&&sy<h&&lab[i]===k;for(let q=0;q<3;q++)t.data[o+q]=own?a[i*4+q]:bg[q];t.data[o+3]=255}
     g.putImageData(t,0,0);SPLIT.push(c)}return null}
-  const frac=keepN/N;if(frac<.08||frac>.93)return null;
+  const frac=keepN/N;if(frac<(mask?.03:.08)||frac>.93)return null;
   let fg=new Uint8Array(N);for(let i=0;i<N;i++)fg[i]=keep[lab[i]]?1:0;fg=openMask(fg,w,h);
   // borde suave: quita 1px del contorno y deja otro semi transparente
   const edge=new Uint8Array(N);
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(fg[i]&&(!fg[i-1]||!fg[i+1]||!fg[i-w]||!fg[i+w]))edge[i]=1}
   let x0=w,y0=h,x1=0,y1=0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let al=0;
-    if(fg[i]){al=255;if(edge[i]){let k=0;for(const j of [i-w-1,i-w,i-w+1,i-1,i+1,i+w-1,i+w,i+w+1])k+=fg[j];al=Math.round(Math.max(0,k-3)*40)}}
+    if(fg[i]){al=255;if(edge[i]){let k=0;for(const j of [i-w-1,i-w,i-w+1,i-1,i+1,i+w-1,i+w,i+w+1])k+=fg[j];al=Math.round(Math.max(0,k-3)*40)}if(mask)al=Math.min(al,Math.max(0,Math.min(255,(mask[i]-80)*3)))}
     a[i*4+3]=al;if(al){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
   if(x1<=x0||y1<=y0)return null;
   {const bw=x1-x0+1,bh=y1-y0+1;let area=0;const rs=[],gs=[],bs2=[],px=[];
@@ -68,9 +71,9 @@ function cutout(src,level){
 function processPhoto(){
   if(!E._src)return;
   E._busy=true;drawEdit();
-  setTimeout(()=>{
+  setTimeout(async()=>{
     let res=null;
-    if(E.mode!=='orig'){try{res=cutout(E._src,E.tol||2)}catch(e){res=null}}
+    if(E.mode!=='orig'){try{res=await smartCut(E._src,E.tol||2)}catch(e){res=null}}
     if(res){E.img=res;E.cut=true;E._msg='';applyGuess()}
     else{E.img=encode(E._src,360);E.cut=false;E._msg=E.mode==='orig'?'':'No pude separar la prenda del fondo. Prueba con fondo liso y de otro color, o cambia el nivel de recorte.'}
     E._busy=false;drawEdit();smartGuess();
@@ -79,12 +82,14 @@ function processPhoto(){
 function saveItem(){
   E.name=$('#nm').value.trim();{const pp=$('#pr');if(pp)E.price=pp.value}const n=E._new;
   const it={};Object.keys(E).forEach(k=>{if(k[0]!=='_'&&k!=='mode'&&k!=='tol')it[k]=E[k]});
+  {const prev=byId(it.id);if(E.img&&(!prev||E.img!==imgOf(prev))){it.iv=Date.now();ivMark(it.id,it.iv);it.ai=1}
+   if(E._back!==undefined&&E._back!==backOf(E)){const k=it.id+'~b';if(E._back){putImg(k,E._back);it.back=Date.now();ivMark(k,it.back)}else{delete IMG[k];idbDel(k);it.back=0}}}
   it.price=parseFloat(String(it.price||'').replace(/[^0-9.]/g,''))||'';const draft=it.img;
   if(draft){if(idbPut(it.id,draft)){IMG[it.id]=draft;it.img=''}else IMG[it.id]=draft}
   else{delete IMG[it.id];idbDel(it.id);it.cut=false}
   if(n)S.items.push(it);else S.items=S.items.map(i=>i.id===it.id?it:i);
   save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda guardada')}
-function delItem(){delete IMG[E.id];idbDel(E.id);S.items=S.items.filter(i=>i.id!==E.id);if(S.ctl.anchor===E.id)S.ctl.anchor=null;save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda eliminada')}
+function delItem(){for(const k of [E.id,E.id+'~b','o_'+E.id]){delete IMG[k];idbDel(k)}S.items=S.items.filter(i=>i.id!==E.id);if(S.ctl.anchor===E.id)S.ctl.anchor=null;save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda eliminada')}
 function useItem(){S.ctl.anchor=E.id;save();closeSheet();S.results=[];S.tab='gen';doGen(false)}
 /* ---------- detectar tipo y color de la prenda a partir del recorte ---------- */
 let SHAPE=null;
@@ -137,7 +142,7 @@ async function batchAdd(files){
     n++;toast(n===1?'Procesando… la primera vez descarga el reconocimiento (unos 25 MB)':'Procesando '+n+' de '+files.length+'…');
     try{
       const im=await loadImg(f);const src=scaled(im,560);let res=null;SHAPE=null;
-      try{res=cutout(src,2)}catch(e){res=null}
+      try{res=await smartCut(src,2)}catch(e){res=null}
       let sub='playera',color='negro',cut=true;
       if(res){sub=guessSub(SHAPE)||'playera';color=SHAPE.color||nearColor(SHAPE.rgb)}else{res=encode(src,360);cut=false;color=centerColor(src)}
       const pat=cut&&SHAPE?SHAPE.pat||'':'';try{const top=await clipClassify(cut?await onWhite(res):res);sub=top[0][0]}catch(e){}

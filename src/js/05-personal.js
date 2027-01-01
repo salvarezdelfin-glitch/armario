@@ -20,6 +20,7 @@ const hasB=(k)=>!!(S.body&&S.body.build&&S.body.build.includes(k));
 const shortB=()=>!!(S.body&&+S.body.h&&+S.body.h<=172);
 function cutTips(){
   const t=[];
+  if(S.body&&SHAPES[S.body.shape])t.push(SHAPES[S.body.shape][1][0]);
   if(hasB('Piernas anchas'))t.push('Pantalón recto o relajado con caída; las pinzas dan espacio en el muslo. Evita el skinny.');
   if(hasB('Hombros anchos'))t.push('Que el hombro de camisas y chamarras caiga justo en tu hombro; no subas de talla solo para ganar espacio. Cuello en V o camisa abierta alargan.');
   if(hasB('Atlético')||hasB('Brazos grandes'))t.push('Playera de corte regular que siga el cuerpo sin apretar, con la manga a medio bíceps.');
@@ -38,7 +39,7 @@ function chipsQ(k,opts,multi){
   return `<div class="chips">${opts.map(v=>{const on=multi?(BD[k]||[]).includes(v):BD[k]===v;return `<button class="chip ${on?'on':''}" onclick="bodySet('${k}','${v}',${multi?1:0})">${v}</button>`}).join('')}</div>`;
 }
 let BD=null;
-function openBody(){BD=JSON.parse(JSON.stringify(S.body||{h:'',w:'',build:[]}));drawBody()}
+function openBody(){SCAN=null;BD=JSON.parse(JSON.stringify(S.body||{h:'',w:'',build:[]}));drawBody()}
 function bodyCap(){const h=$('#bh'),w=$('#bw');if(h)BD.h=h.value.replace(/[^0-9]/g,'');if(w)BD.w=w.value.replace(/[^0-9\-.]/g,'')}
 function bodySet(k,v,m){bodyCap();if(m){const a=BD[k]||[];BD[k]=a.includes(v)?a.filter(x=>x!==v):a.concat(v)}else BD[k]=v;const sc=$('#sheet').scrollTop;drawBody();$('#sheet').scrollTop=sc}
 function bodyResult(){
@@ -48,6 +49,7 @@ function bodyResult(){
 }
 function drawBody(){
   openSheet(`<h2>Mi cuerpo y colores</h2><p class="hint">Con esto ordeno los looks a tu favor. Se guarda solo en tu cuenta.</p>
+  ${scanHtml()}
   <div class="row2"><div style="flex:1"><label class="f">Estatura (cm)</label><input type="text" inputmode="numeric" id="bh" value="${esc(BD.h||'')}" placeholder="Ej. 175"></div><div style="flex:1"><label class="f">Peso (kg)</label><input type="text" inputmode="decimal" id="bw" value="${esc(BD.w||'')}" placeholder="Ej. 75"></div></div>
   ${BODYQ.map(([k,l,o,m])=>`<label class="f">${l}</label>${chipsQ(k,o,m)}`).join('')}
   ${bodyResult()}

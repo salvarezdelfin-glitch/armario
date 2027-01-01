@@ -20,7 +20,7 @@ function buyAskHtml(){return `<div class="sec"><p class="lbl">¿Me lo compro?</p
 async function tryBuy(f){
   if(!f)return;openSheet('<h2>¿Me lo compro?</h2><p class="hint">Analizando… la primera vez tarda un poco.</p>');
   try{
-    const im=await loadImg(f);const src=scaled(im,560);let res=null;SHAPE=null;try{res=cutout(src,2)}catch(e){}
+    const im=await loadImg(f);const src=scaled(im,560);let res=null;SHAPE=null;try{res=await smartCut(src,2)}catch(e){}
     let sub='playera',color='negro';if(res){sub=guessSub(SHAPE)||'playera';color=SHAPE.color||nearColor(SHAPE.rgb)}else{color=centerColor(src)}
     try{sub=(await clipClassify(res?await onWhite(res):encode(src,360)))[0][0]}catch(e){}
     TRY={sub,color,img:res||encode(src,360),cut:!!res};drawTry();

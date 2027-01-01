@@ -200,7 +200,8 @@ function gaps(){
     return {g,s,cp,n};
   }).sort((a,b)=>b.s-a.s).slice(0,6);
 }
-function ideasView(){
+function ideasView(){return knowHtml()+ideasViewBase()}
+function ideasViewBase(){
   const P=profile();let h=buyAskHtml()+wishHtml()+careHtml()+dnaHtml(P);
   const G=gaps();S.gapList=G;
   h+=`<div class="sec"><p class="lbl">Te falta para verte actual</p>`;
