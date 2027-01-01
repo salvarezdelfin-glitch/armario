@@ -99,6 +99,7 @@ async function rpc(fn,a){const r=await fetch(SB+fn,{method:'POST',headers:{apike
 let SESS=null;try{SESS=JSON.parse(localStorage.getItem('armario_sess')||'null')}catch(e){}
 if(SESS&&!(SESS.token&&SESS.u&&SESS.g))SESS=null;
 const GEN=SESS?SESS.g:'h',KEY='armario_outfits_v1_'+(SESS?SESS.u:'_');
+if(GEN!=='m')Object.assign(SUBS.topdep,{n:'Playeras deportivas',s:'Playera deportiva'});
 const UPK='armario_up_'+(SESS?SESS.u:'_');
 const MEDEF=GEN==='m'?{brands:[],body:'',leg:'',likes:[]}:{brands:['Zara','Bershka','Abercrombie','Hollister'],body:'atletico',leg:'ancho',likes:['basicos','zapatos','chamarras']};
 const subOK=(k,v)=>!v.g||v.g===GEN||S.items.some(i=>i.sub===k);

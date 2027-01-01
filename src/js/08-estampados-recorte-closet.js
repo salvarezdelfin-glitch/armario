@@ -77,7 +77,7 @@ function closetReset(){S.q='';S.fcat='';S.fcol='';render()}
 function closetFilter(k,v){S[k]=S[k]===v?'':v;render()}
 function closetView(){
   const tb=S.items.length?'<button class="btn" style="margin:0 0 14px" onclick="openTry({})">Probármela en mí</button>':'';
-  if(!S.items.length)return `<div class="empty" style="padding-bottom:8px"><h2>Clóset vacío</h2>Agrega la primera prenda con el botón naranja: toma la foto y la recorto. O carga básicos de ejemplo para probar.<br><button class="btn ghost sm" onclick="starter()">Cargar básicos de ejemplo</button></div>`+'<div id="cbody">'+closetBody()+'</div>';
+  if(!S.items.length)return `<div class="empty" style="padding-bottom:8px"><h2>Clóset vacío</h2>Agrega la primera prenda con el botón +: toma la foto y la recorto. O carga básicos de ejemplo para probar.<br><button class="btn ghost sm" onclick="starter()">Cargar básicos de ejemplo</button></div>`+'<div id="cbody">'+closetBody()+'</div>';
   const cols={};S.items.forEach(i=>cols[i.color]=(cols[i.color]||0)+1);const C=Object.entries(cols).sort((a,b)=>b[1]-a[1]);
   const tot=S.items.reduce((a,i)=>a+(i.qty||1),0),n=looksCount();
   let h=`<div class="chero"><div class="cnum"><div><b>${tot}</b><span>prendas</span></div><div><b>${n}</b><span>combinaciones posibles</span></div></div><div class="pal">${C.map(([c,k])=>`<span style="flex:${k};background:${COL[c][0]}" title="${c}"></span>`).join('')}</div></div>`;

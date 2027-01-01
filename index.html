@@ -515,6 +515,7 @@ async function rpc(fn,a){const r=await fetch(SB+fn,{method:'POST',headers:{apike
 let SESS=null;try{SESS=JSON.parse(localStorage.getItem('armario_sess')||'null')}catch(e){}
 if(SESS&&!(SESS.token&&SESS.u&&SESS.g))SESS=null;
 const GEN=SESS?SESS.g:'h',KEY='armario_outfits_v1_'+(SESS?SESS.u:'_');
+if(GEN!=='m')Object.assign(SUBS.topdep,{n:'Playeras deportivas',s:'Playera deportiva'});
 const UPK='armario_up_'+(SESS?SESS.u:'_');
 const MEDEF=GEN==='m'?{brands:[],body:'',leg:'',likes:[]}:{brands:['Zara','Bershka','Abercrombie','Hollister'],body:'atletico',leg:'ancho',likes:['basicos','zapatos','chamarras']};
 const subOK=(k,v)=>!v.g||v.g===GEN||S.items.some(i=>i.sub===k);
@@ -1326,7 +1327,7 @@ function closetReset(){S.q='';S.fcat='';S.fcol='';render()}
 function closetFilter(k,v){S[k]=S[k]===v?'':v;render()}
 function closetView(){
   const tb=S.items.length?'<button class="btn" style="margin:0 0 14px" onclick="openTry({})">Probármela en mí</button>':'';
-  if(!S.items.length)return `<div class="empty" style="padding-bottom:8px"><h2>Clóset vacío</h2>Agrega la primera prenda con el botón naranja: toma la foto y la recorto. O carga básicos de ejemplo para probar.<br><button class="btn ghost sm" onclick="starter()">Cargar básicos de ejemplo</button></div>`+'<div id="cbody">'+closetBody()+'</div>';
+  if(!S.items.length)return `<div class="empty" style="padding-bottom:8px"><h2>Clóset vacío</h2>Agrega la primera prenda con el botón +: toma la foto y la recorto. O carga básicos de ejemplo para probar.<br><button class="btn ghost sm" onclick="starter()">Cargar básicos de ejemplo</button></div>`+'<div id="cbody">'+closetBody()+'</div>';
   const cols={};S.items.forEach(i=>cols[i.color]=(cols[i.color]||0)+1);const C=Object.entries(cols).sort((a,b)=>b[1]-a[1]);
   const tot=S.items.reduce((a,i)=>a+(i.qty||1),0),n=looksCount();
   let h=`<div class="chero"><div class="cnum"><div><b>${tot}</b><span>prendas</span></div><div><b>${n}</b><span>combinaciones posibles</span></div></div><div class="pal">${C.map(([c,k])=>`<span style="flex:${k};background:${COL[c][0]}" title="${c}"></span>`).join('')}</div></div>`;
@@ -1432,7 +1433,7 @@ const FORMULAS_ALL=[
  {n:'Viaje cómodo',d:'Hoodie, jogger y chamarra ligera. Cómodo en el avión y presentable al llegar.',occ:['viaje'],wx:['frio','templado'],slots:[{s:['hoodie','sueter'],l:'Hoodie o suéter'},{s:['jogger','jeans'],l:'Jogger o jeans'},{s:['tenis'],l:'Tenis'},{s:['chamarra','rompevientos','overshirt'],l:'Chamarra ligera',opt:1},{s:['bolsa','gorra'],l:'Mochila o gorra',opt:1}]},
  {n:'Calor fresco',d:'Camisa de lino abierta, short y sandalias o tenis ventilados.',occ:['casual','playa','viaje'],wx:['calor'],slots:[{s:['camisa','playera','polo'],l:'Camisa de lino o playera'},{s:['short'],l:'Short'},{s:['sandalia','tenis','chanclas'],l:'Sandalias o tenis'},{s:['lentes','gorra','sombrero'],l:'Lentes o gorra',opt:1}]},
  {n:'Día de playa',d:'Ligero, claro y fácil: short, playera y chanclas.',occ:['playa'],wx:['calor','templado'],slots:[{s:['playera','tank','camisa'],l:'Playera o camisa ligera'},{s:['short'],l:'Short'},{s:['chanclas','sandalia'],l:'Chanclas o sandalias'},{s:['lentes','sombrero','gorra'],l:'Lentes o gorra',opt:1}]},
- {n:'Entrenamiento',d:'Top transpirable, short o jogger y tenis de entrenamiento.',occ:['deportivo'],wx:['templado','calor','frio'],slots:[{s:['topdep','playera','tank'],l:'Top deportivo'},{s:['short','jogger','leggings'],l:'Short, jogger o leggings'},{s:['running','tenis'],l:'Tenis de entrenamiento'},{s:['rompevientos','hoodie'],l:'Capa ligera',opt:1}]},
+ {n:'Entrenamiento',d:'Top transpirable, short o jogger y tenis de entrenamiento.',occ:['deportivo'],wx:['templado','calor','frio'],slots:[{s:['topdep','playera','tank'],l:GEN==='m'?'Top deportivo':'Playera deportiva'},{s:['short','jogger','leggings'],l:'Short, jogger o leggings'},{s:['running','tenis'],l:'Tenis de entrenamiento'},{s:['rompevientos','hoodie'],l:'Capa ligera',opt:1}]},
  {n:'Etiqueta clásica',d:'Camisa, pantalón y saco del mismo tono con zapato de vestir.',occ:['etiqueta','semi'],wx:['templado','frio','calor'],slots:[{s:['camisa'],l:'Camisa'},{s:['pantalon'],l:'Pantalón de vestir'},{s:['blazer'],l:'Saco o blazer'},{s:['zapato'],l:'Zapato de vestir'},{s:['corbata','reloj','cinturon'],l:'Corbata, reloj o cinturón',opt:1}]},
  {n:'Denim sobre denim',d:'Dos tonos distintos de mezclilla con una playera blanca en medio.',occ:['casual'],wx:['templado','frio'],slots:[{s:['chamarra'],l:'Chamarra de mezclilla'},{s:['jeans'],l:'Jeans'},{s:['playera'],l:'Playera blanca'},{s:['tenis','botas'],l:'Tenis o botas'}]},
  {n:'Sport retro',d:'Chamarra track o rompevientos con jogger y piezas limpias.',occ:['casual','viaje','deportivo'],wx:['templado','frio'],slots:[{s:['rompevientos','chamarra','bomber'],l:'Chamarra track o rompevientos'},{s:['jogger','pantalon','cargo'],l:'Jogger o pantalón'},{s:['playera','hoodie'],l:'Playera lisa'},{s:['tenis'],l:'Tenis'}]},
@@ -2344,7 +2345,7 @@ function starter(){
   P.forEach(([name,sub,color,warm,form,fit])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:fit==null?1:fit,img:'',cut:false}));
   save();S.prof=null;render();toast('Listo. Cámbialas por las tuyas cuando quieras')}
 
-var APP_VERSION = "2027-01-01.6";
+var APP_VERSION = "2027-01-01.7";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;
