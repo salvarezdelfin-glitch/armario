@@ -61,13 +61,13 @@ function card(i){
 }
 function closetBody(){
   const q=(S.q||'').trim().toLowerCase();
-  const ok=i=>(!S.fcat||i.cat===S.fcat)&&(!S.fcol||i.color===S.fcol)&&(!q||[itemName(i),i.color,SUBS[i.sub]?SUBS[i.sub].n:'',CATS[i.cat],i.style?STY[i.style]:'',i.pat?PATN[i.pat]:''].join(' ').toLowerCase().includes(q));
+  const ok=i=>(!S.fcat||groupOf(i.sub,i.cat)===S.fcat)&&(!S.fcol||i.color===S.fcol)&&(!q||[itemName(i),i.color,SUBS[i.sub]?SUBS[i.sub].n:'',CATS[i.cat],i.style?STY[i.style]:'',i.pat?PATN[i.pat]:''].join(' ').toLowerCase().includes(q));
   let h='';
-  vGroups().forEach(g=>{const l=S.items.filter(i=>i.cat===g.cat&&ok(i));if(!l.length)return;
+  CATN.slice(1).forEach(([c,n])=>{const g={n},l=S.items.filter(i=>groupOf(i.sub,i.cat)===c&&ok(i));if(!l.length)return;
     h+=`<section class="grp"><h2 class="gh">${g.n}<span>${l.length}</span></h2><div class="ggrid">${l.map(card).join('')}</div></section>`});
   if(!h&&S.items.length)h=`<div class="empty"><h2>Nada por aquí</h2>No hay prendas con ese filtro.<button class="btn sm ghost" onclick="closetReset()">Ver todo</button></div>`;
   if(!q&&!S.fcol){
-    const miss=Object.entries(SUBS).filter(([k,v])=>(!S.fcat||v.cat===S.fcat)&&subOK(k,v)&&!S.items.some(i=>i.sub===k));
+    const miss=Object.entries(SUBS).filter(([k,v])=>(!S.fcat||groupOf(k,v.cat)===S.fcat)&&subOK(k,v)&&!S.items.some(i=>i.sub===k));
     if(miss.length)h+=`<section class="grp"><p class="lbl">Agregar lo que falta</p><div class="chips">${miss.map(([k,v])=>`<button class="chip" onclick="openEdit(null,'${k}')">+ ${v.s}</button>`).join('')}</div></section>`;
   }
   return h;

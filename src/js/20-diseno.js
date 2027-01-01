@@ -4,10 +4,14 @@ var TITLES={closet:'Clóset',probar:'Probar',gen:'Looks',ideas:'Yo'};
 var ico=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 var NAVI={closet:ico('<path d="M12 7a2 2 0 1 1 2-2c0 1.2-2 1.4-2 3v1L3 16.5c-.8.6-.4 1.9.6 1.9h16.8c1 0 1.4-1.3.6-1.9L12 9"/>'),probar:ico('<path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c-.8 1.4-2.3 2-4 2s-3.2-.6-4-2z"/>'),gen:ico('<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z"/>'),ideas:ico('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6"/>')};
 const isWide=()=>window.matchMedia('(min-width:1100px)').matches;
-const CATN=[['','Todo'],['top','Arriba'],['capa','Capas'],['bottom','Abajo'],['vestido','Vestidos'],['calzado','Calzado'],['accesorio','Accesorios']];
+const CATN=[['','Todo'],['playeras','Playeras'],['camisas','Camisas y polos'],['sudaderas','Sudaderas'],['sueteres','Suéteres'],['chamarras','Chamarras'],['abrigos','Abrigos'],['bottom','Pantalones'],['vestido','Vestidos'],['calzado','Calzado'],['accesorio','Accesorios']];
+/* el clóset separa la ropa de arriba y las capas por tipo */
+const GSUB={camisa:'camisas',polo:'camisas',hoodie:'sudaderas',sueter:'sueteres',cardigan:'sueteres',chaleco:'sueteres',abrigo:'abrigos',trench:'abrigos'};
+const groupOf=(sub,cat)=>GSUB[sub]||(cat==='top'?'playeras':cat==='capa'?'chamarras':cat);
 function closetHome(){
   if(!S.items.length)return closetView();
-  const tabs=CATN.filter(([c])=>!c||S.items.some(i=>i.cat===c));
+  const tabs=CATN.filter(([c])=>!c||S.items.some(i=>groupOf(i.sub,i.cat)===c));
+  if(S.fcat&&!tabs.some(t=>t[0]===S.fcat))S.fcat='';
   const pend=pendOk().length;
   const main=`<div class="cx-tools"><input type="text" id="q" placeholder="Buscar" aria-label="Buscar en tu clóset" value="${esc(S.q||'')}" oninput="closetSearch(this.value)">
     <div class="cx-tabs" role="tablist">${tabs.map(([c,n])=>`<button role="tab" aria-selected="${(S.fcat||'')===c}" class="${(S.fcat||'')===c?'on':''}" onclick="S.fcat='${c}';render()">${n}</button>`).join('')}</div></div>
