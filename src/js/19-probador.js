@@ -48,8 +48,9 @@ function pbSlot(k,name){
     <div class="pbrow"><button class="pbarr" aria-label="Anterior: ${name}" onclick="pbStep('${k}',-1)">‹</button>
     <button class="pbpiece" onclick="pbOpen('${k}')" aria-expanded="${open}" aria-label="Ver opciones de ${name}">${img}</button>
     <button class="pbarr" aria-label="Siguiente: ${name}" onclick="pbStep('${k}',1)">›</button></div>
-    <div class="pbbar"><span>${name}${p?' · '+esc(itemName(p)):''}</span>
+    <div class="pbbar"><span>${name}</span>
     ${p?`<button class="${PB.lock[k]?'on':''}" aria-pressed="${!!PB.lock[k]}" onclick="pbLock('${k}')">${PB.lock[k]?'♥ Se queda':'♡ Me gusta'}</button><button onclick="pbOff('${k}')" aria-label="Quitar ${name}">Quitar</button>`:''}
+    ${p?`<button onclick="openEdit('${p.id}')">Editar</button>`:''}
     <button onclick="pbOpen('${k}')">${open?'Cerrar':'Ver '+pool.length}</button></div>
     ${open?`<div class="strip pbstrip" data-k="${k}">${pbRank(k).map((x,n)=>`<button class="${x.id===PB.sel[k]?'on':''}" onclick="pbPick('${k}','${x.id}')" aria-label="${esc(itemName(x))}">${x.cut&&imgOf(x)?`<img src="${imgOf(x)}" alt="">`:garm(x)}${n<3&&k!=='acc'?'<em>Va bien</em>':''}</button>`).join('')}</div>`:''}
   </div>`;

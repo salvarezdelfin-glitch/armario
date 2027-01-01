@@ -85,11 +85,12 @@ function saveItem(){
   const it={};Object.keys(E).forEach(k=>{if(k[0]!=='_'&&k!=='mode'&&k!=='tol')it[k]=E[k]});
   {const prev=byId(it.id);if(E.img&&(!prev||E.img!==imgOf(prev))){it.iv=Date.now();ivMark(it.id,it.iv);it.ai=3;delete IMG['o_'+it.id];idbDel('o_'+it.id)}
    if(E._back!==undefined&&E._back!==backOf(E)){const k=it.id+'~b';if(E._back){putImg(k,E._back);it.back=Date.now();ivMark(k,it.back)}else{delete IMG[k];idbDel(k);it.back=0}}}
+  if(E._attr){it.ok=1;it.style=(it.stys||[])[0]||''}
   it.price=parseFloat(String(it.price||'').replace(/[^0-9.]/g,''))||'';const draft=it.img;
   if(draft){if(idbPut(it.id,draft)){IMG[it.id]=draft;it.img=''}else IMG[it.id]=draft}
   else{delete IMG[it.id];idbDel(it.id);it.cut=false}
   if(n)S.items.push(it);else S.items=S.items.map(i=>i.id===it.id?it:i);
-  save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda guardada')}
+  save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda guardada');setTimeout(analyzeAll,300)}
 function delItem(){for(const k of [E.id,E.id+'~b','o_'+E.id]){delete IMG[k];idbDel(k)}S.items=S.items.filter(i=>i.id!==E.id);if(S.ctl.anchor===E.id)S.ctl.anchor=null;save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda eliminada')}
 function useItem(){S.ctl.anchor=E.id;save();closeSheet();S.results=[];S.tab='gen';doGen(false)}
 /* ---------- detectar tipo y color de la prenda a partir del recorte ---------- */

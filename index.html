@@ -328,11 +328,11 @@ a.mini{text-decoration:none;display:inline-block}
 .avatar img{position:absolute;pointer-events:none}.avatar img.me{left:0;top:0;width:100%;height:100%}.avatar img.sel{filter:drop-shadow(0 0 3px #ff5a2c)}
 .strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.strip button{flex:0 0 74px;height:84px;border-radius:12px;border:2px solid transparent;background:var(--surface2);padding:5px;cursor:pointer}.strip button.on{border-color:#ff5a2c}.strip img{width:100%;height:100%;object-fit:contain}
 .avatar img.fit{object-fit:contain}
-.look{display:flex;justify-content:center;align-items:flex-start;gap:6px;margin:8px 0}
-.lk-col{display:flex;flex-direction:column;align-items:center;flex:0 1 250px;min-width:0}.look.capa .lk-out{flex:0 1 160px;min-width:0;margin-top:18px}
-.look img{display:block;max-width:100%;width:auto;height:auto;margin:0 auto;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
+.lookfit{display:flex;justify-content:center;align-items:flex-start;gap:6px;margin:8px 0}
+.lk-col{display:flex;flex-direction:column;align-items:center;flex:0 1 250px;min-width:0}.lookfit.capa .lk-out{flex:0 1 160px;min-width:0;margin-top:18px}
+.lookfit img{display:block;max-width:100%;width:auto;height:auto;margin:0 auto;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
 .lk-top img{max-height:220px}.lk-bot img{max-height:270px}.lk-bot.corto img{max-height:150px}.lk-shoe img{max-height:95px}.lk-out img{max-height:220px}
-.lk-bot{margin-top:-6px}.lk-shoe{margin-top:6px}.lk-top,.lk-bot,.lk-shoe,.lk-out{width:100%;text-align:center}.look .flat{width:60%}
+.lk-bot{margin-top:-6px}.lk-shoe{margin-top:6px}.lk-top,.lk-bot,.lk-shoe,.lk-out{width:100%;text-align:center}.lookfit .flat{width:60%}
 .seg.pbseg{grid-template-columns:1fr 1fr;margin:0 0 12px}
 .pb{max-width:520px;margin:0 auto}
 .pbslot{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:8px;margin-bottom:8px}
@@ -1256,7 +1256,7 @@ function manHtml(o){
   if(meGet())return avatarHtml(o)+`<button class="mini" style="margin:8px auto;display:block" onclick="event.stopPropagation();closeSheet();openTry(${esc(JSON.stringify(Object.fromEntries(['top','bottom','shoe','outer','vest'].filter(k=>o[k]&&!o[k].virtual).map(k=>[k,{id:o[k].id}]))))})">Cambiar prendas</button>`;
   const pc=(p,k)=>p?`<div class="lk-${k}${p.sub==='short'||p.sub==='falda'?' corto':''}">${p.cut&&imgOf(p)?`<img src="${imgOf(p)}" alt="${esc(itemName(p))}">`:garm(p)}</div>`:'';
   const top=o.vest||o.top,mine=Object.fromEntries(['top','bottom','shoe','outer','vest'].filter(k=>o[k]&&!o[k].virtual).map(k=>[k,{id:o[k].id}]));
-  return `<div class="look${o.outer?' capa':''}">${pc(o.outer,'out')}<div class="lk-col">${pc(top,'top')}${pc(o.vest?null:o.bottom,'bot')}${pc(o.shoe,'shoe')}</div></div><div class="fnames">${[o.outer,top,o.vest?null:o.bottom,o.shoe].filter(Boolean).map(p=>esc(itemName(p))).join(' · ')}</div><button class="mini" style="margin:8px auto;display:block" onclick="event.stopPropagation();closeSheet();openTry(${esc(JSON.stringify(mine))})">Ponérmelo yo</button>`;
+  return `<div class="lookfit${o.outer?' capa':''}">${pc(o.outer,'out')}<div class="lk-col">${pc(top,'top')}${pc(o.vest?null:o.bottom,'bot')}${pc(o.shoe,'shoe')}</div></div><div class="fnames">${[o.outer,top,o.vest?null:o.bottom,o.shoe].filter(Boolean).map(p=>esc(itemName(p))).join(' · ')}</div><button class="mini" style="margin:8px auto;display:block" onclick="event.stopPropagation();closeSheet();openTry(${esc(JSON.stringify(mine))})">Ponérmelo yo</button>`;
 }
 function openMan(i){const r=S.results[i];if(!r)return;openSheet(`<h2>${esc(r.title||'Tu look')}</h2>${manHtml(r.o)}<button class="btn ghost" style="margin-top:12px" onclick="closeSheet()">Cerrar</button>`)}
 /* ---------- clóset de boutique ---------- */
@@ -1926,9 +1926,12 @@ function openEdit(id,sub,pre){
   const i=id?byId(id):null;
   const sb=sub&&SUBS[sub]?sub:'playera';
   E=i?{...i,img:imgOf(i),mode:'cut',tol:2}:Object.assign({id:uid(),name:'',sub:sb,cat:SUBS[sb].cat,color:'negro',warm:SUBS[sb].w,form:SUBS[sb].f,style:'',fit:1,img:'',cut:false,price:'',wears:[],away:false,added:today(),mode:'cut',tol:2},pre||{});
-  E._new=!i;if(E._new)warmClip();drawEdit();
+  E._new=!i;if(E._new)warmClip();else{if(!E.stys||!E.stys.length)E.stys=guessStyles(E);if(!E.uses||!E.uses.length)E.uses=guessUses(E)}drawEdit();
 }
+function eTog(k,v){cap();const l=E[k]||[];E[k]=l.includes(v)?l.filter(x=>x!==v):l.concat(v);E._attr=1;drawEdit()}
+function multiS(opts,k){return `<div class="chips">${opts.map(([v,n])=>`<button class="chip ${(E[k]||[]).includes(v)?'on':''}" aria-pressed="${(E[k]||[]).includes(v)}" onclick="eTog('${k}','${v}')">${n}</button>`).join('')}</div>`}
 function drawEdit(){
+  const sc=E._shown===E.id?$('#sheet').scrollTop:0;E._shown=E.id;
   const acc=E.cat==='accesorio';
   const stt=E._busy?'Quitando el fondo…':E._msg?esc(E._msg):E.img?(E.cut?'Así se verá colgada en tu clóset.':'Foto original.'):'Toma una foto y la recorto para colgarla en tu clóset.';
   openSheet(`<h2>${E._new?'Nueva prenda':'Editar prenda'}</h2>
@@ -1944,7 +1947,9 @@ function drawEdit(){
   ${canPat(E.sub)?`<label class="f">Estampado${E.pat?'':' · liso'}</label>${segS(Object.entries(PATN),E.pat,'pat')}`:''}
   <label class="f">${acc?'Clima':'Qué tan abrigadora es'}</label>${seg([1,2,3].map(n=>[n,(acc?WARM_ACC:WARM)[n]]),E.warm,'warm')}
   <label class="f">Formalidad</label>${seg(FORM.map((l,n)=>[n,l]),E.form,'form')}
-  <label class="f">Estilo (tu vibe con esta prenda)</label>${segS(Object.entries(STY),E.style,'style')}
+  <label class="f">Tela</label><div class="chips">${Object.entries(FAB).map(([k,v])=>`<button class="chip ${E.fab===k?'on':''}" onclick="cap();E.fab=E.fab==='${k}'?'':'${k}';E._attr=1;drawEdit()">${v[0]}</button>`).join('')}</div>
+  <label class="f">Estilos que puede cubrir</label>${multiS(Object.entries(STY),'stys')}
+  <label class="f">Para qué la usas</label>${multiS(Object.entries(OCC).map(([k,v])=>[k,v.n]),'uses')}
   ${acc?'':`<label class="f">Corte</label>${seg(FIT.map((l,n)=>[n,l]),E.fit,'fit')}`}
   <div style="height:22px"></div>
   <label class="f">¿Cuántas iguales tienes?</label>${seg([1,2,3,4,5,6].map(n=>[n,'×'+n]),E.qty||1,'qty')}
@@ -1952,12 +1957,13 @@ function drawEdit(){
   <label class="f">Disponibilidad</label><div class="chips"><button class="chip ${E.away?'on':''}" onclick="cap();E.away=!E.away;drawEdit()">En lavandería o no disponible</button></div>
   ${backHtml()}
   ${!E._new&&IMG['o_'+E.id]&&!E._restored?'<div style="margin-top:10px"><button class="mini" onclick="undoClean()">Regresar a la foto anterior</button></div>':''}
-  ${E._new?'':`<div class="row2" style="margin-top:10px"><button class="btn ghost sm" onclick="openReview('${E.id}')">${E.ok?'Tela, usos y estilos ✓':'Revisar tela, usos y estilos'}</button>${E.cut?`<button class="btn ghost sm" onclick="openTry({${SUBS[E.sub].cat==='calzado'?'shoe':SUBS[E.sub].cat==='bottom'?'bottom':SUBS[E.sub].cat==='capa'?'outer':SUBS[E.sub].cat==='vestido'?'vest':'top'}:{id:'${E.id}'}})">Probármela</button>`:''}</div>`}
+  ${E._new?'':`<div class="row2" style="margin-top:10px"><button class="btn ghost sm" onclick="openReview('${E.id}')">Leer etiqueta y confirmar</button>${E.cut?`<button class="btn ghost sm" onclick="openTry({${SUBS[E.sub].cat==='calzado'?'shoe':SUBS[E.sub].cat==='bottom'?'bottom':SUBS[E.sub].cat==='capa'?'outer':SUBS[E.sub].cat==='vestido'?'vest':'top'}:{id:'${E.id}'}})">Probármela</button>`:''}</div>`}
   ${usageLine(E)}${E._new?'':'<div style="margin-top:10px"><button class="mini" onclick="wearE()">Me la puse hoy</button></div>'}
   <div style="height:16px"></div>
   <button class="btn" onclick="saveItem()">Guardar prenda</button>
   ${E._new?'':`<div style="height:10px"></div><button class="btn ghost" onclick="useItem()">Armar outfit con esta prenda</button><div style="height:10px"></div><button class="btn danger" onclick="delItem()">Eliminar prenda</button>`}
   <div style="height:10px"></div><button class="btn ghost" onclick="closeSheet()">Cancelar</button>`);
+  $('#sheet').scrollTop=sc;
   $('#cat').onchange=e=>{cap();E._userSub=true;E.sub=e.target.value;E._det={sub:E.sub,src:'tú'};E.cat=SUBS[E.sub].cat;if(E._new){E.warm=SUBS[E.sub].w;E.form=SUBS[E.sub].f}drawEdit()};
   const onFile=async e=>{const f=e.target.files[0];if(!f)return;cap();
     try{const im=await loadImg(f);E._src=scaled(im,900);E.mode='cut';E.tol=2;processPhoto()}catch(err){E._msg='No pude abrir esa foto. Prueba con otra.';drawEdit()}};
@@ -2055,11 +2061,12 @@ function saveItem(){
   const it={};Object.keys(E).forEach(k=>{if(k[0]!=='_'&&k!=='mode'&&k!=='tol')it[k]=E[k]});
   {const prev=byId(it.id);if(E.img&&(!prev||E.img!==imgOf(prev))){it.iv=Date.now();ivMark(it.id,it.iv);it.ai=3;delete IMG['o_'+it.id];idbDel('o_'+it.id)}
    if(E._back!==undefined&&E._back!==backOf(E)){const k=it.id+'~b';if(E._back){putImg(k,E._back);it.back=Date.now();ivMark(k,it.back)}else{delete IMG[k];idbDel(k);it.back=0}}}
+  if(E._attr){it.ok=1;it.style=(it.stys||[])[0]||''}
   it.price=parseFloat(String(it.price||'').replace(/[^0-9.]/g,''))||'';const draft=it.img;
   if(draft){if(idbPut(it.id,draft)){IMG[it.id]=draft;it.img=''}else IMG[it.id]=draft}
   else{delete IMG[it.id];idbDel(it.id);it.cut=false}
   if(n)S.items.push(it);else S.items=S.items.map(i=>i.id===it.id?it:i);
-  save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda guardada')}
+  save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda guardada');setTimeout(analyzeAll,300)}
 function delItem(){for(const k of [E.id,E.id+'~b','o_'+E.id]){delete IMG[k];idbDel(k)}S.items=S.items.filter(i=>i.id!==E.id);if(S.ctl.anchor===E.id)S.ctl.anchor=null;save();S.results=[];S.prof=null;closeSheet();render();toast('Prenda eliminada')}
 function useItem(){S.ctl.anchor=E.id;save();closeSheet();S.results=[];S.tab='gen';doGen(false)}
 /* ---------- detectar tipo y color de la prenda a partir del recorte ---------- */
@@ -2292,7 +2299,7 @@ function starter(){
   P.forEach(([name,sub,color,warm,form,fit])=>S.items.push({id:uid(),name,sub,cat:SUBS[sub].cat,color,warm,form,style:'',fit:fit==null?1:fit,img:'',cut:false}));
   save();S.prof=null;render();toast('Listo. Cámbialas por las tuyas cuando quieras')}
 
-var APP_VERSION = "2027-01-01.4";
+var APP_VERSION = "2027-01-01.5";
 if(/github\.io$/.test(location.hostname)){
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
   let lastUpdateCheck=0;window.__upd=null;
@@ -2702,8 +2709,9 @@ function pbSlot(k,name){
     <div class="pbrow"><button class="pbarr" aria-label="Anterior: ${name}" onclick="pbStep('${k}',-1)">‹</button>
     <button class="pbpiece" onclick="pbOpen('${k}')" aria-expanded="${open}" aria-label="Ver opciones de ${name}">${img}</button>
     <button class="pbarr" aria-label="Siguiente: ${name}" onclick="pbStep('${k}',1)">›</button></div>
-    <div class="pbbar"><span>${name}${p?' · '+esc(itemName(p)):''}</span>
+    <div class="pbbar"><span>${name}</span>
     ${p?`<button class="${PB.lock[k]?'on':''}" aria-pressed="${!!PB.lock[k]}" onclick="pbLock('${k}')">${PB.lock[k]?'♥ Se queda':'♡ Me gusta'}</button><button onclick="pbOff('${k}')" aria-label="Quitar ${name}">Quitar</button>`:''}
+    ${p?`<button onclick="openEdit('${p.id}')">Editar</button>`:''}
     <button onclick="pbOpen('${k}')">${open?'Cerrar':'Ver '+pool.length}</button></div>
     ${open?`<div class="strip pbstrip" data-k="${k}">${pbRank(k).map((x,n)=>`<button class="${x.id===PB.sel[k]?'on':''}" onclick="pbPick('${k}','${x.id}')" aria-label="${esc(itemName(x))}">${x.cut&&imgOf(x)?`<img src="${imgOf(x)}" alt="">`:garm(x)}${n<3&&k!=='acc'?'<em>Va bien</em>':''}</button>`).join('')}</div>`:''}
   </div>`;
