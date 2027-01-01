@@ -2976,9 +2976,13 @@ function advice(o){
   return t.slice(0,4);
 }
 const lookStack=o=>`<span class="lstack">${lookPieces(o).map(p=>`<span class="ls ${p.cat}">${garm(p)}</span>`).join('')}</span>`;
+var LVIEW='me';
+function lookOnMe(i){const r=S.results[i];openTry(Object.fromEntries(['top','bottom','shoe','outer','vest'].filter(k=>r.o[k]).map(k=>[k,{id:r.o[k].id}])))}
 function openLook(i){
-  const r=S.results[i];if(!r)return;const fav=isFav(r);
-  openSheet(`<h2>${esc(r.title||'Tu look')}</h2><div class="lbig">${lookStack(r.o)}</div>
+  const r=S.results[i];if(!r)return;const fav=isFav(r),me=!!meGet(),sin=lookPieces(r.o).filter(p=>!(p.cut&&imgOf(p)));
+  openSheet(`<h2>${esc(r.title||'Tu look')}</h2>${me?`<div class="seg pbseg"><button class="${LVIEW==='me'?'on':''}" onclick="LVIEW='me';openLook(${i})"><b>En mí</b></button><button class="${LVIEW!=='me'?'on':''}" onclick="LVIEW='';openLook(${i})"><b>Prendas</b></button></div>`:''}
+    ${me&&LVIEW==='me'?`${avatarHtml(r.o)}${sin.length?`<p class="hint">No salen en tu foto (les falta recorte): ${sin.map(p=>esc(itemName(p))).join(', ')}.</p>`:''}`:`<div class="lbig">${lookStack(r.o)}</div>`}
+    <button class="btn ghost" style="margin-top:10px" onclick="lookOnMe(${i})">${me?'Ajustar cómo me queda':'Verlo puesto en mí'}</button>
     <p class="lnames">${lookPieces(r.o).map(p=>esc(itemName(p))).join(' · ')}</p>
     <div class="itlooks"><b>Cómo ponértelo</b><ul>${advice(r.o).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
     <button class="btn" onclick="wearLook('res',${i});closeSheet();render()">Me lo puse hoy</button>
